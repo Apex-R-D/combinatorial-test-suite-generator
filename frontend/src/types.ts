@@ -14,6 +14,7 @@ export interface GenerationRequest {
   interactionStrength: number;
   constraints: number[][];
   outputMode: OutputMode;
+  numberOfRuns?: number;
   candidatePoolSize?: number;
   maxSearchIterations?: number;
 }
@@ -24,6 +25,8 @@ export interface GenerationMetadata {
   uncoveredInteractionCount: number;
   executionTimeMs: number;
   constraintsApplied: boolean;
+  numberOfRuns: number;
+  averageSuiteSize: number;
   candidatePoolSize: number;
   maxSearchIterations: number;
 }

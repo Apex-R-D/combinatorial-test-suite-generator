@@ -8,6 +8,7 @@ interface FormState {
   interactionStrength: string;
   constraintsText: string;
   outputMode: OutputMode;
+  numberOfRuns: string;
   candidatePoolSize: string;
   maxSearchIterations: string;
 }
@@ -18,6 +19,7 @@ const initialFormState: FormState = {
   interactionStrength: "2",
   constraintsText: "-1,-1,0,0\n1,0,-1,-1",
   outputMode: "SIZE_AND_TEST_CASES",
+  numberOfRuns: "1",
   candidatePoolSize: "48",
   maxSearchIterations: "96"
 };
@@ -100,6 +102,7 @@ function App() {
         interactionStrength: Number.parseInt(formState.interactionStrength, 10),
         constraints,
         outputMode: formState.outputMode,
+        numberOfRuns: Number.parseInt(formState.numberOfRuns, 10),
         candidatePoolSize: Number.parseInt(formState.candidatePoolSize, 10),
         maxSearchIterations: Number.parseInt(formState.maxSearchIterations, 10)
       });
@@ -251,6 +254,17 @@ function App() {
                 </label>
               </div>
 
+              <label className="field">
+                <span>Number of Runs</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={formState.numberOfRuns}
+                  onChange={(event) => setFormState((current) => ({ ...current, numberOfRuns: event.target.value }))}
+                />
+                <small>Run the selected algorithm multiple times and report the best suite size and the average.</small>
+              </label>
+
               {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
               <button className="generate-button" type="submit" disabled={submitting || loadingAlgorithms}>
@@ -276,8 +290,12 @@ function App() {
               <>
                 <div className="result-summary">
                   <article className="metric-card size-card">
-                    <span className="metric-label">Suite Size</span>
+                    <span className="metric-label">Best Suite Size</span>
                     <strong>{result.suiteSize}</strong>
+                  </article>
+                  <article className="metric-card average-card">
+                    <span className="metric-label">Average Size</span>
+                    <strong>{result.metadata.averageSuiteSize.toFixed(2)}</strong>
                   </article>
                   <article className="metric-card compact">
                     <span className="metric-label">Algorithm</span>
@@ -296,6 +314,7 @@ function App() {
 
                 <div className="metadata-grid">
                   <div className="metadata-chip">t = {result.metadata.interactionStrength}</div>
+                  <div className="metadata-chip">Runs {result.metadata.numberOfRuns}</div>
                   <div className="metadata-chip">{result.metadata.uncoveredInteractionCount} interactions</div>
                   <div className="metadata-chip">Population {result.metadata.candidatePoolSize}</div>
                   <div className="metadata-chip">Iterations {result.metadata.maxSearchIterations}</div>

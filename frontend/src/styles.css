@@ -288,7 +288,7 @@ a {
 
 .result-summary {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr 0.95fr 1.15fr;
+  grid-template-columns: 1.15fr 1fr 0.95fr 0.95fr 1.15fr;
   gap: 16px;
   margin-bottom: 18px;
 }
@@ -325,6 +325,16 @@ a {
 .size-card strong {
   color: var(--accent-strong);
   font-size: 2rem;
+}
+
+.average-card {
+  border-color: rgba(15, 75, 116, 0.18);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(230, 241, 250, 0.88));
+}
+
+.average-card strong {
+  color: #13567f;
+  font-size: 1.7rem;
 }
 
 .metric-card.compact strong {

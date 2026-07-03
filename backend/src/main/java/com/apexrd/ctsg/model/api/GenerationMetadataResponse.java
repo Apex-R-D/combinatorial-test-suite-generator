@@ -6,8 +6,9 @@ public record GenerationMetadataResponse(
         int uncoveredInteractionCount,
         long executionTimeMs,
         boolean constraintsApplied,
+        int numberOfRuns,
+        double averageSuiteSize,
         int candidatePoolSize,
         int maxSearchIterations
 ) {
 }
-

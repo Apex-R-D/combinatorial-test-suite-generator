@@ -9,8 +9,10 @@ public class RequestValidationService {
 
     private static final int DEFAULT_CANDIDATE_POOL_SIZE = 48;
     private static final int DEFAULT_MAX_SEARCH_ITERATIONS = 96;
+    private static final int DEFAULT_NUMBER_OF_RUNS = 1;
     private static final int MAX_POOL_SIZE = 500;
     private static final int MAX_SEARCH_ITERATIONS = 2_000;
+    private static final int MAX_NUMBER_OF_RUNS = 100;
 
     public void validate(GenerateTestSuiteRequest request) {
         if (request.interactionStrength() > request.parameters().size()) {
@@ -32,6 +34,10 @@ public class RequestValidationService {
         if (resolveMaxSearchIterations(request) > MAX_SEARCH_ITERATIONS) {
             throw new BadRequestException("Max search iterations must not exceed " + MAX_SEARCH_ITERATIONS + ".");
         }
+
+        if (resolveNumberOfRuns(request) > MAX_NUMBER_OF_RUNS) {
+            throw new BadRequestException("Number of runs must not exceed " + MAX_NUMBER_OF_RUNS + ".");
+        }
     }
 
     public int resolveCandidatePoolSize(GenerateTestSuiteRequest request) {
@@ -41,5 +47,8 @@ public class RequestValidationService {
     public int resolveMaxSearchIterations(GenerateTestSuiteRequest request) {
         return request.maxSearchIterations() == null ? DEFAULT_MAX_SEARCH_ITERATIONS : request.maxSearchIterations();
     }
-}
 
+    public int resolveNumberOfRuns(GenerateTestSuiteRequest request) {
+        return request.numberOfRuns() == null ? DEFAULT_NUMBER_OF_RUNS : request.numberOfRuns();
+    }
+}

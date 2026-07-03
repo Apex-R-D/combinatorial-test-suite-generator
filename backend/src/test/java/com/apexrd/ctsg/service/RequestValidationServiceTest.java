@@ -22,10 +22,10 @@ class RequestValidationServiceTest {
                 List.of(),
                 OutputMode.SIZE_ONLY,
                 null,
+                null,
                 null
         );
 
         assertThrows(BadRequestException.class, () -> validationService.validate(request));
     }
 }
-

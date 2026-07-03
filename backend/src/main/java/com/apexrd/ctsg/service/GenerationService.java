@@ -33,6 +33,7 @@ public class GenerationService {
         requestValidationService.validate(request);
 
         CoveringArrayProblem problem = problemMapper.toProblem(request);
+        int numberOfRuns = requestValidationService.resolveNumberOfRuns(request);
         int candidatePoolSize = requestValidationService.resolveCandidatePoolSize(request);
         int maxSearchIterations = requestValidationService.resolveMaxSearchIterations(request);
 
@@ -43,27 +44,57 @@ public class GenerationService {
                 maxSearchIterations
         );
 
-        GenerationResult result = algorithmRegistry.generate(request.algorithmId(), context);
+        GenerationResult bestResult = null;
+        long totalExecutionTimeMs = 0L;
+        long totalSuiteSize = 0L;
+
+        for (int runIndex = 0; runIndex < numberOfRuns; runIndex++) {
+            GenerationResult currentResult = algorithmRegistry.generate(request.algorithmId(), context);
+            totalExecutionTimeMs += currentResult.executionTimeMs();
+            totalSuiteSize += currentResult.testCases().size();
+
+            if (bestResult == null || isBetterResult(currentResult, bestResult)) {
+                bestResult = currentResult;
+            }
+        }
+
+        if (bestResult == null) {
+            throw new IllegalStateException("Generation did not produce any result.");
+        }
 
         List<int[]> testCases = request.outputMode() == OutputMode.SIZE_ONLY
                 ? Collections.emptyList()
-                : result.testCases();
+                : bestResult.testCases();
+
+        double averageSuiteSize = (double) totalSuiteSize / numberOfRuns;
 
         return new GenerateTestSuiteResponse(
-                result.algorithmId(),
-                result.algorithmName(),
-                result.testCases().size(),
+                bestResult.algorithmId(),
+                bestResult.algorithmName(),
+                bestResult.testCases().size(),
                 testCases,
                 new GenerationMetadataResponse(
                         problem.parameterCount(),
                         problem.interactionStrength(),
-                        result.initialInteractionCount(),
-                        result.executionTimeMs(),
+                        bestResult.initialInteractionCount(),
+                        totalExecutionTimeMs,
                         problem.hasConstraints(),
-                        result.candidatePoolSize(),
-                        result.maxSearchIterations()
+                        numberOfRuns,
+                        averageSuiteSize,
+                        bestResult.candidatePoolSize(),
+                        bestResult.maxSearchIterations()
                 )
         );
     }
-}
 
+    private boolean isBetterResult(GenerationResult candidate, GenerationResult currentBest) {
+        int candidateSuiteSize = candidate.testCases().size();
+        int currentBestSuiteSize = currentBest.testCases().size();
+
+        if (candidateSuiteSize != currentBestSuiteSize) {
+            return candidateSuiteSize < currentBestSuiteSize;
+        }
+
+        return candidate.executionTimeMs() < currentBest.executionTimeMs();
+    }
+}
