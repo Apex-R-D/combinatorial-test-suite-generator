@@ -1,0 +1,374 @@
+import { FormEvent, useEffect, useState } from "react";
+import { fetchAlgorithms, generateTestSuite } from "./api";
+import type { AlgorithmSummary, GenerationResponse, OutputMode } from "./types";
+
+interface FormState {
+  algorithmId: string;
+  parametersText: string;
+  interactionStrength: string;
+  constraintsText: string;
+  outputMode: OutputMode;
+  candidatePoolSize: string;
+  maxSearchIterations: string;
+}
+
+const initialFormState: FormState = {
+  algorithmId: "",
+  parametersText: "2,2,2,2",
+  interactionStrength: "2",
+  constraintsText: "-1,-1,0,0\n1,0,-1,-1",
+  outputMode: "SIZE_AND_TEST_CASES",
+  candidatePoolSize: "48",
+  maxSearchIterations: "96"
+};
+
+function parseIntegerList(text: string, label: string): number[] {
+  const values = text
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => Number.parseInt(value, 10));
+
+  if (values.length === 0 || values.some(Number.isNaN)) {
+    throw new Error(`${label} must contain comma-separated integers.`);
+  }
+
+  return values;
+}
+
+function parseConstraints(text: string): number[][] {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  return trimmed.split(/\r?\n/).map((line) => parseIntegerList(line, "Each constraint row"));
+}
+
+function calculateExhaustiveSuiteSize(parameters: number[]): number {
+  return parameters.reduce((product, value) => product * value, 1);
+}
+
+function calculateReductionPercentage(exhaustiveSuiteSize: number, generatedSuiteSize: number): number {
+  if (exhaustiveSuiteSize <= 0) {
+    return 0;
+  }
+
+  return ((exhaustiveSuiteSize - generatedSuiteSize) / exhaustiveSuiteSize) * 100;
+}
+
+function App() {
+  const [algorithms, setAlgorithms] = useState<AlgorithmSummary[]>([]);
+  const [formState, setFormState] = useState<FormState>(initialFormState);
+  const [loadingAlgorithms, setLoadingAlgorithms] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<GenerationResponse | null>(null);
+  const [lastSubmittedParameters, setLastSubmittedParameters] = useState<number[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadAlgorithms = async () => {
+      try {
+        const data = await fetchAlgorithms();
+        setAlgorithms(data);
+        setFormState((current) => ({
+          ...current,
+          algorithmId: current.algorithmId || data[0]?.id || ""
+        }));
+      } catch (error) {
+        setErrorMessage(error instanceof Error ? error.message : "Failed to load algorithms.");
+      } finally {
+        setLoadingAlgorithms(false);
+      }
+    };
+
+    void loadAlgorithms();
+  }, []);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrorMessage(null);
+
+    try {
+      const parameters = parseIntegerList(formState.parametersText, "Parameters");
+      const constraints = parseConstraints(formState.constraintsText);
+
+      const response = await generateTestSuite({
+        algorithmId: formState.algorithmId,
+        parameters,
+        interactionStrength: Number.parseInt(formState.interactionStrength, 10),
+        constraints,
+        outputMode: formState.outputMode,
+        candidatePoolSize: Number.parseInt(formState.candidatePoolSize, 10),
+        maxSearchIterations: Number.parseInt(formState.maxSearchIterations, 10)
+      });
+
+      setLastSubmittedParameters(parameters);
+      setResult(response);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Generation failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const exhaustiveSuiteSize = result ? calculateExhaustiveSuiteSize(lastSubmittedParameters) : 0;
+  const reductionPercentage = result ? calculateReductionPercentage(exhaustiveSuiteSize, result.suiteSize) : 0;
+
+  return (
+    <div className="app-shell">
+      <div className="backdrop-grid" />
+      <main className="app-frame">
+        <header className="site-header">
+          <div className="brand-lockup">
+            <img className="brand-logo" src="/apex-rd-logo.png" alt="Apex R&D logo" />
+            <div>
+              <p className="eyeline">Designed by Apex R&amp;D</p>
+              <h1>Combinatorial Test Suite Generator</h1>
+            </div>
+          </div>
+        </header>
+
+        <section className="intro-panel">
+          <div className="intro-copy">
+            <p className="panel-kicker">About Combinatorial Testing</p>
+            <h2>Efficiently explore interaction coverage without exhaustive test explosion.</h2>
+            <p>
+              Combinatorial testing is a software testing approach that targets interactions among input parameters with
+              a compact yet effective set of test cases. It helps reveal interaction faults while reducing the cost of
+              exhaustive testing, making it practical for complex configurable systems.
+            </p>
+          </div>
+          <a
+            className="read-more-button"
+            href="https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=9234407"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Read More
+          </a>
+        </section>
+
+        <div className="workspace-layout">
+          <section className="panel control-panel">
+            <div className="panel-heading">
+              <div>
+                <span className="panel-kicker">Configuration</span>
+                <h2>Generation Inputs</h2>
+              </div>
+              <span className="status-pill">{loadingAlgorithms ? "Loading..." : "Ready"}</span>
+            </div>
+
+            <form className="generator-form" onSubmit={handleSubmit}>
+              <label className="field">
+                <span>Algorithm</span>
+                <select
+                  value={formState.algorithmId}
+                  onChange={(event) => setFormState((current) => ({ ...current, algorithmId: event.target.value }))}
+                  disabled={loadingAlgorithms}
+                >
+                  {algorithms.map((algorithm) => (
+                    <option key={algorithm.id} value={algorithm.id}>
+                      {algorithm.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field">
+                <span>Parameter Values</span>
+                <input
+                  type="text"
+                  value={formState.parametersText}
+                  onChange={(event) => setFormState((current) => ({ ...current, parametersText: event.target.value }))}
+                  placeholder="Example: 2,2,2,2"
+                />
+                <small>Comma-separated number of values per parameter.</small>
+              </label>
+
+              <div className="field-row">
+                <label className="field">
+                  <span>Interaction Strength</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formState.interactionStrength}
+                    onChange={(event) =>
+                      setFormState((current) => ({ ...current, interactionStrength: event.target.value }))
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Output Mode</span>
+                  <select
+                    value={formState.outputMode}
+                    onChange={(event) =>
+                      setFormState((current) => ({ ...current, outputMode: event.target.value as OutputMode }))
+                    }
+                  >
+                    <option value="SIZE_ONLY">Size Only</option>
+                    <option value="SIZE_AND_TEST_CASES">Size + Test Cases</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="field">
+                <span>Constraints</span>
+                <textarea
+                  rows={6}
+                  value={formState.constraintsText}
+                  onChange={(event) => setFormState((current) => ({ ...current, constraintsText: event.target.value }))}
+                  placeholder={"-1,-1,0,0\n1,0,-1,-1"}
+                />
+                <small>Use one full-length constraint per line. Use `-1` as the wildcard value.</small>
+              </label>
+
+              <div className="field-row">
+                <label className="field">
+                  <span>Population Size</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formState.candidatePoolSize}
+                    onChange={(event) =>
+                      setFormState((current) => ({ ...current, candidatePoolSize: event.target.value }))
+                    }
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Max Search Iterations</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formState.maxSearchIterations}
+                    onChange={(event) =>
+                      setFormState((current) => ({ ...current, maxSearchIterations: event.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+
+              {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
+
+              <button className="generate-button" type="submit" disabled={submitting || loadingAlgorithms}>
+                {submitting ? "Generating..." : "Generate Test Suite"}
+              </button>
+            </form>
+          </section>
+
+          <section className="panel results-panel">
+            <div className="panel-heading">
+              <div>
+                <span className="panel-kicker">Results</span>
+                <h2>Suite Output</h2>
+              </div>
+              {result ? (
+                <span className="status-pill success">Complete</span>
+              ) : (
+                <span className="status-pill">Awaiting run</span>
+              )}
+            </div>
+
+            {result ? (
+              <>
+                <div className="result-summary">
+                  <article className="metric-card size-card">
+                    <span className="metric-label">Suite Size</span>
+                    <strong>{result.suiteSize}</strong>
+                  </article>
+                  <article className="metric-card compact">
+                    <span className="metric-label">Algorithm</span>
+                    <strong>{result.algorithmName}</strong>
+                  </article>
+                  <article className="metric-card compact">
+                    <span className="metric-label">Execution Time</span>
+                    <strong>{result.metadata.executionTimeMs} ms</strong>
+                  </article>
+                  <article className="metric-card reduction-card">
+                    <span className="metric-label">Reduction</span>
+                    <strong>{reductionPercentage.toFixed(1)}%</strong>
+                    <small>from {exhaustiveSuiteSize} exhaustive tests</small>
+                  </article>
+                </div>
+
+                <div className="metadata-grid">
+                  <div className="metadata-chip">t = {result.metadata.interactionStrength}</div>
+                  <div className="metadata-chip">{result.metadata.uncoveredInteractionCount} interactions</div>
+                  <div className="metadata-chip">Population {result.metadata.candidatePoolSize}</div>
+                  <div className="metadata-chip">Iterations {result.metadata.maxSearchIterations}</div>
+                  <div className="metadata-chip">
+                    Constraints {result.metadata.constraintsApplied ? "enabled" : "disabled"}
+                  </div>
+                </div>
+
+                {result.testCases.length > 0 ? (
+                  <div className="table-shell">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Test Case Values</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.testCases.map((testCase, index) => (
+                          <tr key={`${index}-${testCase.join("-")}`}>
+                            <td>{index + 1}</td>
+                            <td>{testCase.join(", ")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <strong>Size-only mode selected.</strong>
+                    <p>Switch the output mode to "Size + Test Cases" if you want the generated suite rows displayed.</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="empty-state large">
+                <strong>No generation result yet.</strong>
+                <p>Use the configuration panel to submit a request to the backend and inspect the resulting suite.</p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <footer className="site-footer">
+          <div className="footer-brand">
+            <strong>Developed by Apex R&amp;D</strong>
+            <p>Research-driven tools for smarter software quality engineering.</p>
+            <nav className="footer-links" aria-label="Footer links">
+              <a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=9234407" target="_blank" rel="noreferrer">
+                Documentation
+              </a>
+              <span>Support</span>
+              <a href="mailto:ali87hassan@gmail.com">Contact Us</a>
+            </nav>
+          </div>
+          <div className="footer-right">
+            <a
+              className="profile-link"
+              href="https://scholar.google.com/citations?user=bwBn4uwAAAAJ&hl=en"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <img className="profile-avatar" src="/ali-profile.jpg" alt="Ali Hassan profile" />
+              <div className="profile-copy">
+                <span>Ali Hassan</span>
+                <small>Developer &amp; Researcher</small>
+              </div>
+            </a>
+          </div>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+export default App;

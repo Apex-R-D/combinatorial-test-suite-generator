@@ -58,6 +58,62 @@ The IEEE publication used for local analysis is intentionally not committed by d
 - Frontend: React, TypeScript
 - Version control: GitHub
 
+## Run Locally
+
+### Prerequisites
+
+- Java 17
+- Node.js 16 or newer
+
+### Backend
+
+From the `backend/` folder:
+
+```bash
+./gradlew bootRun
+```
+
+On Windows:
+
+```powershell
+.\gradlew.bat bootRun
+```
+
+The backend starts on `http://localhost:8080`.
+
+### Frontend
+
+From the `frontend/` folder:
+
+```bash
+npm install
+npm run dev
+```
+
+The frontend starts on `http://localhost:5173`.
+
+By default, the frontend calls the backend at `http://localhost:8080`.
+
+### Optional Production Build Checks
+
+Frontend:
+
+```bash
+npm run build
+```
+
+Backend tests:
+
+```bash
+./gradlew test
+```
+
+On Windows:
+
+```powershell
+.\gradlew.bat test
+```
+
 ## Next Steps
 
 - extend the backend with additional generation algorithms

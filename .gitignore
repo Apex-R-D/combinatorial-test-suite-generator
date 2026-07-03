@@ -28,6 +28,10 @@ node_modules/
 .next/
 dist/
 coverage/
+*.tsbuildinfo
+*.d.ts.map
+frontend/vite.config.js
+frontend/vite.config.d.ts
 pnpm-lock.yaml
 package-lock.json
 yarn.lock
