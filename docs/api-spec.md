@@ -15,19 +15,16 @@ Example response:
 ```json
 [
   {
-    "id": "woa",
-    "name": "Whale Optimization Algorithm",
-    "supportsConstraints": true
-  },
-  {
-    "id": "qwoa-mc",
-    "name": "Q-Learning WOA with Monte Carlo Acceptance",
-    "supportsConstraints": true
+    "id": "greedy-baseline",
+    "name": "Greedy Coverage Baseline",
+    "description": "Performance-oriented greedy generator built on numeric interaction tracking.",
+    "supportsConstraints": true,
+    "supportsHigherStrength": true
   }
 ]
 ```
 
-### `POST /api/generate`
+### `POST /api/generation`
 
 Generates a combinatorial test suite.
 
@@ -35,16 +32,34 @@ Example request:
 
 ```json
 {
-  "algorithmId": "woa",
-  "parameters": [2, 2, 2, 2, 2, 2],
-  "interactionStrength": 3,
+  "algorithmId": "greedy-baseline",
+  "parameters": [2, 2, 2, 2],
+  "interactionStrength": 2,
   "constraints": [
-    [1, 2, 4],
-    [3, 5]
+    [-1, -1, 0, 0],
+    [1, 0, -1, -1]
   ],
-  "outputMode": "SIZE_AND_TEST_CASES"
+  "outputMode": "SIZE_AND_TEST_CASES",
+  "candidatePoolSize": 48,
+  "maxSearchIterations": 96
 }
 ```
+
+## Constraint Format
+
+The current backend accepts constraints as full-length parameter arrays using `-1` as a wildcard.
+
+Example:
+
+```json
+[-1, -1, 0, 0]
+```
+
+This means:
+
+- parameter 3 must be value `0`
+- parameter 4 must be value `0`
+- other parameters are ignored
 
 ## Request Fields
 
@@ -55,26 +70,35 @@ Example request:
 - `interactionStrength`
   Target interaction strength `t`.
 - `constraints`
-  Optional forbidden tuples. The exact input format can evolve, but should be simple enough for UI entry and backend validation.
+  Optional forbidden tuples in full-length wildcard form.
 - `outputMode`
   One of:
   - `SIZE_ONLY`
   - `SIZE_AND_TEST_CASES`
+- `candidatePoolSize`
+  Optional tuning value for candidate search breadth.
+- `maxSearchIterations`
+  Optional tuning value for the amount of search work done per generated test case.
 
 ## Example Response
 
 ```json
 {
-  "algorithmId": "woa",
-  "interactionStrength": 3,
-  "suiteSize": 17,
+  "algorithmId": "greedy-baseline",
+  "algorithmName": "Greedy Coverage Baseline",
+  "suiteSize": 6,
   "testCases": [
-    [0, 1, 1, 0, 1],
-    [1, 0, 1, 1, 0]
+    [0, 0, 1, 1],
+    [1, 1, 0, 1]
   ],
-  "executionTimeMs": 428,
   "metadata": {
-    "constraintsApplied": true
+    "parametersCount": 4,
+    "interactionStrength": 2,
+    "uncoveredInteractionCount": 20,
+    "executionTimeMs": 12,
+    "constraintsApplied": true,
+    "candidatePoolSize": 48,
+    "maxSearchIterations": 96
   }
 }
 ```
@@ -82,6 +106,5 @@ Example request:
 ## Notes
 
 - When `outputMode` is `SIZE_ONLY`, `testCases` may be omitted or returned as an empty list.
-- The final constraint format may be refined once the frontend form design is locked.
-- A future version may support asynchronous generation for expensive runs.
-
+- The current baseline backend is intentionally numeric-first to avoid the string-heavy costs from the legacy implementation.
+- More algorithms can be added behind the same API contract later.

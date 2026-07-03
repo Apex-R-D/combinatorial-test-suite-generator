@@ -40,7 +40,7 @@ The IEEE publication used for local analysis is intentionally not committed by d
 - `backend/`
   Spring Boot API that wraps and evolves the existing Java implementation into a reusable service layer.
 - `frontend/`
-  Next.js and TypeScript web UI for configuration input and result visualization.
+  React and TypeScript web UI for configuration input and result visualization.
 - `docs/`
   Architecture notes, API contract, and migration planning.
 
@@ -55,13 +55,13 @@ The IEEE publication used for local analysis is intentionally not committed by d
 ## Proposed Stack
 
 - Backend: Java, Spring Boot
-- Frontend: Next.js, React, TypeScript
+- Frontend: React, TypeScript
 - Version control: GitHub
 
 ## Next Steps
 
-- scaffold the backend Spring Boot application
-- scaffold the frontend Next.js application
-- define request and response models
-- wrap the legacy Java implementation behind service interfaces
-- build the first end-to-end workflow for one algorithm
+- extend the backend with additional generation algorithms
+- scaffold the frontend React application
+- define the CA input experience and constraint editor
+- connect the frontend to the Spring Boot API
+- build the first end-to-end workflow for public use

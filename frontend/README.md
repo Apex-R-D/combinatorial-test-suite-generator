@@ -1,6 +1,6 @@
 # Frontend
 
-Planned home for the Next.js and TypeScript web application.
+Planned home for the React and TypeScript web application.
 
 Initial responsibilities:
 
