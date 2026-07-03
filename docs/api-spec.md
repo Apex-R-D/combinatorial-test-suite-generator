@@ -20,6 +20,13 @@ Example response:
     "description": "Performance-oriented greedy generator built on numeric interaction tracking.",
     "supportsConstraints": true,
     "supportsHigherStrength": true
+  },
+  {
+    "id": "woa",
+    "name": "Whale Optimization Algorithm",
+    "description": "Numeric port of the legacy population-based WOA search strategy.",
+    "supportsConstraints": true,
+    "supportsHigherStrength": true
   }
 ]
 ```
