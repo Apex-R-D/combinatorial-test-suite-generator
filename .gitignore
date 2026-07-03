@@ -17,6 +17,7 @@ out/
 *.war
 *.ear
 .gradle/
+backend/gradle-8.10.2/
 constraints_ieee/bin/
 constraints_ieee/.settings/
 constraints_ieee/.classpath

@@ -26,4 +26,4 @@ This is a clean baseline implementation intended to establish the backend contra
 
 - Java 17
 - Spring Boot
-- Maven project structure
+- Gradle build
