@@ -1,0 +1,43 @@
+# OS
+Thumbs.db
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+.agents/
+
+# Java / backend
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+.gradle/
+constraints_ieee/bin/
+constraints_ieee/.settings/
+constraints_ieee/.classpath
+constraints_ieee/.project
+
+# Node / frontend
+node_modules/
+.next/
+dist/
+coverage/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Local research references
+Combinatorial_Test_Suites_Generation_Strategy_Utilizing_the_Whale_Optimization_Algorithm.pdf
