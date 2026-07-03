@@ -82,7 +82,8 @@ public class GenerationService {
                         numberOfRuns,
                         averageSuiteSize,
                         bestResult.candidatePoolSize(),
-                        bestResult.maxSearchIterations()
+                        bestResult.maxSearchIterations(),
+                        bestResult.convergenceHistory()
                 )
         );
     }

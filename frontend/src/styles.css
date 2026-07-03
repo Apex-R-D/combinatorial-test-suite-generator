@@ -695,6 +695,89 @@ a {
   margin-bottom: 18px;
 }
 
+.convergence-panel {
+  margin-bottom: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(35, 136, 196, 0.1), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(242, 247, 252, 0.94));
+}
+
+.chart-shell {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(239, 246, 252, 0.95));
+  padding: 20px 18px 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.convergence-chart {
+  width: 100%;
+  min-width: 1120px;
+  display: block;
+}
+
+.chart-grid-line {
+  stroke: rgba(128, 158, 188, 0.28);
+  stroke-width: 1.1;
+}
+
+.chart-grid-line-vertical {
+  stroke-dasharray: 6 10;
+}
+
+.chart-axis-label {
+  fill: #6c8399;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chart-axis-label-x {
+  font-size: 11px;
+}
+
+.chart-axis-label-y {
+  font-size: 13px;
+}
+
+.chart-title-label {
+  fill: #274762;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.chart-area {
+  fill: rgba(22, 93, 145, 0.12);
+}
+
+.chart-line {
+  fill: none;
+  stroke: #165d91;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-point {
+  fill: #0f4b74;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.chart-point-label {
+  fill: #165d91;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.convergence-pill {
+  padding: 14px 22px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, rgba(236, 244, 251, 0.96), rgba(226, 238, 248, 0.96));
+  color: var(--accent-strong);
+}
+
 .metadata-chip {
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.92);

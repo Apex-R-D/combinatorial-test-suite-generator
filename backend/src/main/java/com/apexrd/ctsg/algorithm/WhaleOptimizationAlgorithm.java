@@ -53,6 +53,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         );
 
         List<int[]> generatedSuite = new ArrayList<>();
+        List<Integer> convergenceHistory = new ArrayList<>();
+        convergenceHistory.add(initialInteractionCount);
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
@@ -61,6 +63,7 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             CandidateSolution best = findBestCandidate(population);
             generatedSuite.add(best.values());
             removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
+            convergenceHistory.add(uncovered.size());
             refreshPopulation(problem, parameterCombinations, uncovered, population);
 
             safetyCounter++;
@@ -78,7 +81,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                 initialInteractionCount,
                 executionTimeMs,
                 context.candidatePoolSize(),
-                context.maxSearchIterations()
+                context.maxSearchIterations(),
+                convergenceHistory
         );
     }
 

@@ -13,6 +13,7 @@ public final class GenerationResult {
     private final long executionTimeMs;
     private final int candidatePoolSize;
     private final int maxSearchIterations;
+    private final List<Integer> convergenceHistory;
 
     public GenerationResult(
             String algorithmId,
@@ -21,7 +22,8 @@ public final class GenerationResult {
             int initialInteractionCount,
             long executionTimeMs,
             int candidatePoolSize,
-            int maxSearchIterations
+            int maxSearchIterations,
+            List<Integer> convergenceHistory
     ) {
         this.algorithmId = algorithmId;
         this.algorithmName = algorithmName;
@@ -30,6 +32,7 @@ public final class GenerationResult {
         this.executionTimeMs = executionTimeMs;
         this.candidatePoolSize = candidatePoolSize;
         this.maxSearchIterations = maxSearchIterations;
+        this.convergenceHistory = Collections.unmodifiableList(new ArrayList<>(convergenceHistory));
     }
 
     public String algorithmId() {
@@ -59,5 +62,8 @@ public final class GenerationResult {
     public int maxSearchIterations() {
         return maxSearchIterations;
     }
-}
 
+    public List<Integer> convergenceHistory() {
+        return convergenceHistory;
+    }
+}

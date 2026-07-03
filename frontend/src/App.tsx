@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { fetchAlgorithms, generateTestSuite } from "./api";
+import { ConvergenceChart } from "./ConvergenceChart";
 import { CoverageWalkthrough } from "./CoverageWalkthrough";
 import type { AlgorithmSummary, GenerationResponse, OutputMode } from "./types";
 
@@ -392,6 +393,8 @@ function App() {
                 )}
               </section>
             </div>
+
+            {result ? <ConvergenceChart history={result.metadata.convergenceHistory} /> : null}
           </>
         ) : (
           <CoverageWalkthrough />

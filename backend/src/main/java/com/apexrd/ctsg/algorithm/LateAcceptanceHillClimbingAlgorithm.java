@@ -40,12 +40,15 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
         int initialInteractionCount = uncovered.size();
 
         List<int[]> generatedSuite = new ArrayList<>();
+        List<Integer> convergenceHistory = new ArrayList<>();
+        convergenceHistory.add(initialInteractionCount);
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
             CandidateSolution best = runLocalSearch(problem, parameterCombinations, uncovered, context);
             generatedSuite.add(best.values());
             removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
+            convergenceHistory.add(uncovered.size());
 
             safetyCounter++;
             if (safetyCounter > initialInteractionCount + 1_000) {
@@ -61,7 +64,8 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
                 initialInteractionCount,
                 executionTimeMs,
                 context.candidatePoolSize(),
-                context.maxSearchIterations()
+                context.maxSearchIterations(),
+                convergenceHistory
         );
     }
 

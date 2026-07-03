@@ -29,6 +29,7 @@ export interface GenerationMetadata {
   averageSuiteSize: number;
   candidatePoolSize: number;
   maxSearchIterations: number;
+  convergenceHistory: number[];
 }
 
 export interface GenerationResponse {

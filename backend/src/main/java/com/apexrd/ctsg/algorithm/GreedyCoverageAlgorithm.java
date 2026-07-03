@@ -44,6 +44,8 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
         int initialInteractionCount = uncovered.size();
 
         List<int[]> generatedSuite = new ArrayList<>();
+        List<Integer> convergenceHistory = new ArrayList<>();
+        convergenceHistory.add(initialInteractionCount);
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
@@ -52,6 +54,7 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
 
             generatedSuite.add(bestCandidate);
             removeCoveredInteractions(bestCandidate, parameterCombinations, uncovered);
+            convergenceHistory.add(uncovered.size());
             safetyCounter++;
 
             if (safetyCounter > initialInteractionCount + 1_000) {
@@ -68,7 +71,8 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
                 initialInteractionCount,
                 executionTimeMs,
                 context.candidatePoolSize(),
-                context.maxSearchIterations()
+                context.maxSearchIterations(),
+                convergenceHistory
         );
     }
 
@@ -188,4 +192,3 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
         }
     }
 }
-

@@ -1,5 +1,7 @@
 package com.apexrd.ctsg.model.api;
 
+import java.util.List;
+
 public record GenerationMetadataResponse(
         int parametersCount,
         int interactionStrength,
@@ -9,6 +11,7 @@ public record GenerationMetadataResponse(
         int numberOfRuns,
         double averageSuiteSize,
         int candidatePoolSize,
-        int maxSearchIterations
+        int maxSearchIterations,
+        List<Integer> convergenceHistory
 ) {
 }

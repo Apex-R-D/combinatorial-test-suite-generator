@@ -37,6 +37,8 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
         );
 
         List<int[]> generatedSuite = new ArrayList<>();
+        List<Integer> convergenceHistory = new ArrayList<>();
+        convergenceHistory.add(initialInteractionCount);
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
@@ -45,6 +47,7 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
             CandidateSolution best = findBestCandidate(population);
             generatedSuite.add(best.values());
             removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
+            convergenceHistory.add(uncovered.size());
             refreshPopulation(problem, parameterCombinations, uncovered, population);
 
             safetyCounter++;
@@ -62,7 +65,8 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
                 initialInteractionCount,
                 executionTimeMs,
                 context.candidatePoolSize(),
-                context.maxSearchIterations()
+                context.maxSearchIterations(),
+                convergenceHistory
         );
     }
 
