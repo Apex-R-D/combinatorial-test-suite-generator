@@ -1,13 +1,11 @@
-FROM eclipse-temurin:17-jdk AS build
+FROM gradle:8.10.2-jdk17 AS build
 
 WORKDIR /app
 
-COPY gradlew gradlew
-COPY gradle gradle
 COPY build.gradle settings.gradle ./
-COPY src src
+COPY src ./src
 
-RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
+RUN gradle bootJar --no-daemon
 
 FROM eclipse-temurin:17-jre
 
