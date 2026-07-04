@@ -114,6 +114,52 @@ On Windows:
 .\gradlew.bat test
 ```
 
+## Deploy on Render
+
+This repository is prepared for Render auto-deployment from `main` with the root-level [render.yaml](render.yaml).
+
+### What gets deployed
+
+- `combinatorial-test-suite-generator-api`
+  Spring Boot backend as a Render Web Service
+- `combinatorial-test-suite-generator-web`
+  React frontend as a Render Static Site
+
+### Auto-deploy behavior
+
+Both services are configured to deploy automatically on each push or merge to `main`.
+
+### First-time setup in Render
+
+1. Push this repository to GitHub with the latest `render.yaml`.
+2. In Render, choose `New +` and then `Blueprint`.
+3. Select this GitHub repository.
+4. Render will detect the two services from `render.yaml`.
+5. Set the required environment variables when prompted:
+
+- Backend `CORS_ALLOWED_ORIGINS`
+  Set this to your frontend Render URL after the static site is created.
+  Example: `https://combinatorial-test-suite-generator-web.onrender.com`
+- Frontend `VITE_API_BASE_URL`
+  Set this to your backend Render URL.
+  Example: `https://combinatorial-test-suite-generator-api.onrender.com`
+
+6. Complete the first deployment.
+7. After deployment, every commit to `main` will trigger an automatic redeploy.
+
+### Render service details
+
+- Backend deployment: Docker image built from [backend/Dockerfile](backend/Dockerfile)
+- Backend health check: `/api/health`
+- Frontend build command: `npm install && npm run build`
+- Frontend publish directory: `frontend/dist`
+
+### Notes
+
+- The frontend uses `VITE_API_BASE_URL` in production and defaults to `http://localhost:8080` locally.
+- The frontend service includes a rewrite rule so direct navigation to client-side routes works correctly.
+- The backend already reads the cloud-provided `PORT` environment variable automatically.
+
 ## Next Steps
 
 - extend the backend with additional generation algorithms
