@@ -1,0 +1,15 @@
+{
+  "name": "Combinatorial Test Suite Generator",
+  "short_name": "CombiSuite",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f9fc",
+  "theme_color": "#0f4b74",
+  "icons": [
+    {
+      "src": "/apex-rd-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

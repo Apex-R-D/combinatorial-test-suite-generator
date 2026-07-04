@@ -174,6 +174,37 @@ a {
   margin-bottom: 24px;
 }
 
+.seo-copy-panel {
+  margin-bottom: 24px;
+}
+
+.seo-copy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.seo-copy-card {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+
+.seo-copy-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.seo-copy-card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.75;
+}
+
 .intro-copy h2 {
   margin: 10px 0 12px;
   max-width: 700px;
@@ -1012,6 +1043,7 @@ tbody tr:nth-child(even) td {
   .header-bar,
   .walkthrough-hero,
   .intro-panel,
+  .seo-copy-grid,
   .workspace-layout,
   .walkthrough-grid,
   .walkthrough-figure {

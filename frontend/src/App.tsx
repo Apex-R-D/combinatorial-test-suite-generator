@@ -7,6 +7,27 @@ import type { AlgorithmSummary, GenerationResponse, OutputMode } from "./types";
 
 type PageId = "home" | "walkthrough" | "references";
 
+const SITE_URL = "https://combisuite.apexrnd.org";
+const defaultTitle = "Combinatorial Test Suite Generator | Apex R&D";
+
+const pageMetadata: Record<PageId, { title: string; description: string }> = {
+  home: {
+    title: defaultTitle,
+    description:
+      "Generate combinatorial test suites with constraints support, configurable interaction strength, and research-driven optimization algorithms from Apex R&D."
+  },
+  walkthrough: {
+    title: "Coverage Walkthrough | Combinatorial Test Suite Generator",
+    description:
+      "Visualize how combinatorial testing removes covered t-tuples and builds a compact test suite step by step."
+  },
+  references: {
+    title: "References | Combinatorial Test Suite Generator",
+    description:
+      "Explore the research publications behind the combinatorial test suite generator, including WOA, higher-strength t-way testing, and Q-learning-based constraints support."
+  }
+};
+
 interface FormState {
   algorithmId: string;
   parametersText: string;
@@ -70,8 +91,13 @@ function calculateReductionPercentage(exhaustiveSuiteSize: number, generatedSuit
   return ((exhaustiveSuiteSize - generatedSuiteSize) / exhaustiveSuiteSize) * 100;
 }
 
+function parsePageHash(hash: string): PageId {
+  const normalized = hash.replace(/^#/, "");
+  return normalized === "walkthrough" || normalized === "references" ? normalized : "home";
+}
+
 function App() {
-  const [activePage, setActivePage] = useState<PageId>("home");
+  const [activePage, setActivePage] = useState<PageId>(() => parsePageHash(window.location.hash));
   const [algorithms, setAlgorithms] = useState<AlgorithmSummary[]>([]);
   const [formState, setFormState] = useState<FormState>(initialFormState);
   const [loadingAlgorithms, setLoadingAlgorithms] = useState(true);
@@ -98,6 +124,54 @@ function App() {
 
     void loadAlgorithms();
   }, []);
+
+  useEffect(() => {
+    const handleHashChange = () => setActivePage(parsePageHash(window.location.hash));
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    const { title, description } = pageMetadata[activePage];
+    const pageUrl = activePage === "home" ? `${SITE_URL}/` : `${SITE_URL}/#${activePage}`;
+
+    document.title = title;
+
+    const descriptionMeta = document.querySelector('meta[name="description"]');
+    if (descriptionMeta) {
+      descriptionMeta.setAttribute("content", description);
+    }
+
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) {
+      canonicalLink.setAttribute("href", pageUrl);
+    }
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) {
+      ogTitle.setAttribute("content", title);
+    }
+
+    const ogDescription = document.querySelector('meta[property="og:description"]');
+    if (ogDescription) {
+      ogDescription.setAttribute("content", description);
+    }
+
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) {
+      ogUrl.setAttribute("content", pageUrl);
+    }
+
+    const twitterTitle = document.querySelector('meta[name="twitter:title"]');
+    if (twitterTitle) {
+      twitterTitle.setAttribute("content", title);
+    }
+
+    const twitterDescription = document.querySelector('meta[name="twitter:description"]');
+    if (twitterDescription) {
+      twitterDescription.setAttribute("content", description);
+    }
+  }, [activePage]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -148,7 +222,10 @@ function App() {
                       key={item.id}
                       type="button"
                       className={`nav-link${activePage === item.id ? " nav-link-active" : ""}`}
-                      onClick={() => setActivePage(item.id)}
+                      onClick={() => {
+                        window.location.hash = item.id === "home" ? "" : item.id;
+                        setActivePage(item.id);
+                      }}
                     >
                       {item.label}
                     </button>
@@ -397,6 +474,38 @@ function App() {
             </div>
 
             {result ? <ConvergenceChart history={result.metadata.convergenceHistory} /> : null}
+
+            <section className="seo-copy-panel">
+              <div className="seo-copy-grid">
+                <article className="seo-copy-card">
+                  <h2>Combinatorial testing and covering array generation</h2>
+                  <p>
+                    This platform is built for <strong>combinatorial testing</strong> workflows where teams need fast
+                    <strong> covering array generation</strong> for configurable systems. Instead of running every
+                    possible input combination, the generator targets the most valuable parameter interactions with a
+                    compact test suite.
+                  </p>
+                </article>
+                <article className="seo-copy-card">
+                  <h2>T-way testing with constraint handling</h2>
+                  <p>
+                    The tool supports <strong>t-way testing</strong>, configurable <strong>interaction strength</strong>
+                    , and practical <strong>constraint handling</strong>. That makes it suitable for research,
+                    software-quality engineering, and systems where invalid combinations must be excluded while still
+                    preserving strong interaction coverage.
+                  </p>
+                </article>
+                <article className="seo-copy-card">
+                  <h2>Research-driven optimization algorithms</h2>
+                  <p>
+                    The implementation brings together research-based search strategies such as the whale optimization
+                    family and related metaheuristics to help reduce suite size while maintaining coverage. The result
+                    is a web-based environment for generating test suites, inspecting test cases, and studying
+                    convergence behavior in one place.
+                  </p>
+                </article>
+              </div>
+            </section>
           </>
         ) : activePage === "walkthrough" ? (
           <CoverageWalkthrough />
