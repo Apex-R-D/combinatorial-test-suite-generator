@@ -11,6 +11,7 @@ interface IterationSnapshot {
   suiteRows: Array<{ values: number[]; weight: number }>;
   tupleRowsByPair: Record<string, TupleRow[]>;
   remainingCount: number;
+  highlightedTupleIds: string[];
 }
 
 const pairKeys = ["AB", "AC", "AD", "BC", "BD", "CD"] as const;
@@ -24,12 +25,12 @@ const pairIndexMap: Record<(typeof pairKeys)[number], [number, number]> = {
 };
 
 const walkthroughSuite = [
-  { values: [1, 1, 1, 0], weight: 6 },
-  { values: [0, 0, 1, 1], weight: 5 },
-  { values: [0, 0, 0, 0], weight: 5 },
-  { values: [1, 1, 0, 1], weight: 5 },
-  { values: [0, 1, 1, 1], weight: 2 },
-  { values: [1, 0, 1, 0], weight: 1 }
+  { values: [1, 1, 1, 0] },
+  { values: [0, 0, 1, 1] },
+  { values: [0, 0, 0, 0] },
+  { values: [1, 1, 0, 1] },
+  { values: [0, 1, 1, 1] },
+  { values: [1, 0, 1, 0] }
 ];
 
 const caseColorClasses = ["case-blue", "case-teal", "case-gold", "case-coral", "case-indigo", "case-mint"];
@@ -68,8 +69,11 @@ function buildSnapshots(): IterationSnapshot[] {
   const grouped = buildAllTupleRows();
   const seen = new Set<string>();
   const snapshots: IterationSnapshot[] = [];
+  const suiteWeights: number[] = [];
 
   walkthroughSuite.forEach((suiteRow, index) => {
+    const highlightedTupleIds: string[] = [];
+
     for (const pairKey of pairKeys) {
       const [leftIndex, rightIndex] = pairIndexMap[pairKey];
       const tupleId = `${pairKey}-${suiteRow.values[leftIndex]}-${suiteRow.values[rightIndex]}`;
@@ -79,6 +83,7 @@ function buildSnapshots(): IterationSnapshot[] {
         const tuple = grouped[pairKey].find((item) => item.id === tupleId);
         if (tuple) {
           tuple.coveredByCaseId = index + 1;
+          highlightedTupleIds.push(tupleId);
         }
       }
     }
@@ -91,12 +96,17 @@ function buildSnapshots(): IterationSnapshot[] {
     ) as Record<string, TupleRow[]>;
 
     const remainingCount = Object.values(tupleRowsByPair).reduce((count, rows) => count + rows.length, 0);
+    suiteWeights.push(highlightedTupleIds.length);
 
     snapshots.push({
       iteration: index + 1,
-      suiteRows: walkthroughSuite.slice(0, index + 1),
+      suiteRows: walkthroughSuite.slice(0, index + 1).map((row, suiteIndex) => ({
+        values: row.values,
+        weight: suiteWeights[suiteIndex]
+      })),
       tupleRowsByPair,
-      remainingCount
+      remainingCount,
+      highlightedTupleIds
     });
   });
 
@@ -106,6 +116,7 @@ function buildSnapshots(): IterationSnapshot[] {
 export function CoverageWalkthrough() {
   const snapshots = useMemo(buildSnapshots, []);
   const [iterationIndex, setIterationIndex] = useState(-1);
+  const [phase, setPhase] = useState<"idle" | "show-case" | "highlight-tuples" | "remove-tuples">("idle");
   const [isRunning, setIsRunning] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
 
@@ -114,31 +125,61 @@ export function CoverageWalkthrough() {
       return undefined;
     }
 
-    const intervalId = window.setInterval(() => {
-      setIterationIndex((current) => {
-        const next = current + 1;
-        if (next >= snapshots.length - 1) {
-          window.clearInterval(intervalId);
-          setIsRunning(false);
-          setIsComplete(true);
-          return snapshots.length - 1;
-        }
-        return next;
-      });
-    }, 1700);
+    const timeoutId = window.setTimeout(() => {
+      if (phase === "show-case") {
+        setPhase("highlight-tuples");
+        return;
+      }
 
-    return () => window.clearInterval(intervalId);
-  }, [isRunning, snapshots.length]);
+      if (phase === "highlight-tuples") {
+        setPhase("remove-tuples");
+        return;
+      }
+
+      if (phase === "remove-tuples") {
+        setIterationIndex((current) => {
+          const next = current + 1;
+          if (next >= snapshots.length) {
+            setIsRunning(false);
+            setIsComplete(true);
+            setPhase("idle");
+            return current;
+          }
+          setPhase("show-case");
+          return next;
+        });
+      }
+    }, phase === "show-case" ? 900 : phase === "highlight-tuples" ? 1000 : 850);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isRunning, phase, snapshots.length]);
 
   const currentSnapshot = iterationIndex >= 0 ? snapshots[iterationIndex] : null;
+  const previousSnapshot = iterationIndex > 0 ? snapshots[iterationIndex - 1] : null;
+  const allTupleRows = useMemo(buildAllTupleRows, []);
+
   const currentSuiteRows = currentSnapshot?.suiteRows ?? [];
-  const currentTupleRows = currentSnapshot?.tupleRowsByPair ?? buildAllTupleRows();
-  const remainingCount = currentSnapshot?.remainingCount ?? 24;
+
+  const currentTupleRows =
+    phase === "highlight-tuples"
+      ? previousSnapshot?.tupleRowsByPair ?? allTupleRows
+      : currentSnapshot && (phase === "remove-tuples" || isComplete)
+        ? currentSnapshot.tupleRowsByPair
+        : previousSnapshot?.tupleRowsByPair ?? allTupleRows;
+
+  const remainingCount =
+    currentSnapshot && (phase === "remove-tuples" || isComplete)
+      ? currentSnapshot.remainingCount
+      : previousSnapshot?.remainingCount ?? 24;
+
+  const highlightedTupleIds =
+    phase === "highlight-tuples" && currentSnapshot ? new Set(currentSnapshot.highlightedTupleIds) : new Set<string>();
 
   const handleRunVisualization = () => {
     setIterationIndex(0);
     setIsComplete(false);
     setIsRunning(true);
+    setPhase("show-case");
   };
 
   return (
@@ -161,7 +202,15 @@ export function CoverageWalkthrough() {
               {isRunning ? "Visualizing..." : isComplete ? "Replay Visualization" : "Start Visualization"}
             </button>
             <span className="walkthrough-state">
-              {isComplete ? "The t-tuple is empty." : isRunning ? "Iteration is progressing." : "Ready to demonstrate."}
+              {isComplete
+                ? "The t-tuple is empty."
+                : isRunning
+                  ? phase === "show-case"
+                    ? "A new test case is being added."
+                    : phase === "highlight-tuples"
+                      ? "Covered t-tuples are highlighted in the same color."
+                      : "Highlighted t-tuples are now being eliminated."
+                  : "Ready to demonstrate."}
             </span>
           </div>
         </div>
@@ -191,8 +240,12 @@ export function CoverageWalkthrough() {
                 <div key={`tuple-row-${rowIndex}`} className="tuple-table-row">
                   {pairKeys.map((pairKey) => {
                     const tuple = currentTupleRows[pairKey][rowIndex];
+                    const tupleClassName =
+                      tuple && highlightedTupleIds.has(tuple.id) && currentSnapshot?.iteration
+                        ? `${caseColorClasses[currentSnapshot.iteration - 1]} walkthrough-highlight-cell`
+                        : "";
                     return (
-                      <div key={`${pairKey}-${rowIndex}`} className={`tuple-table-cell ${tuple?.coveredByCaseId ? caseColorClasses[tuple.coveredByCaseId - 1] : ""}`.trim()}>
+                      <div key={`${pairKey}-${rowIndex}`} className={`tuple-table-cell ${tupleClassName}`.trim()}>
                         {tuple ? tuple.values.join(" ") : ""}
                       </div>
                     );

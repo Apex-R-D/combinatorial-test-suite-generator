@@ -2,9 +2,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { fetchAlgorithms, generateTestSuite } from "./api";
 import { ConvergenceChart } from "./ConvergenceChart";
 import { CoverageWalkthrough } from "./CoverageWalkthrough";
+import { ReferencesPage } from "./ReferencesPage";
 import type { AlgorithmSummary, GenerationResponse, OutputMode } from "./types";
 
-type PageId = "home" | "walkthrough";
+type PageId = "home" | "walkthrough" | "references";
 
 interface FormState {
   algorithmId: string;
@@ -19,7 +20,8 @@ interface FormState {
 
 const navigationItems: Array<{ id: PageId; label: string }> = [
   { id: "home", label: "Home" },
-  { id: "walkthrough", label: "Coverage Walkthrough" }
+  { id: "walkthrough", label: "Coverage Walkthrough" },
+  { id: "references", label: "References" }
 ];
 
 const initialFormState: FormState = {
@@ -396,8 +398,10 @@ function App() {
 
             {result ? <ConvergenceChart history={result.metadata.convergenceHistory} /> : null}
           </>
-        ) : (
+        ) : activePage === "walkthrough" ? (
           <CoverageWalkthrough />
+        ) : (
+          <ReferencesPage />
         )}
 
         <footer className="site-footer">
