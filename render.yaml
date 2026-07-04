@@ -6,8 +6,8 @@ services:
     region: singapore
     branch: main
     rootDir: backend
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     buildFilter:
@@ -23,7 +23,7 @@ services:
     branch: main
     rootDir: frontend
     buildCommand: npm install && npm run build
-    staticPublishPath: frontend/dist
+    staticPublishPath: dist
     autoDeployTrigger: commit
     buildFilter:
       paths:
