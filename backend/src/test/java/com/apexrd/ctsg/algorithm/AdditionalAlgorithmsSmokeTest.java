@@ -1,5 +1,9 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.GreedyAcceptanceStrategy;
+import com.apexrd.ctsg.algorithm.diversification.IdentityMovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.LevyFlightMovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.RandomPopulationSeeder;
 import com.apexrd.ctsg.domain.Constraint;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
 import com.apexrd.ctsg.domain.GenerationResult;
@@ -20,11 +24,41 @@ class AdditionalAlgorithmsSmokeTest {
 
     static Stream<CombinatorialAlgorithm> algorithms() {
         return Stream.of(
-                new JayaAlgorithm(),
-                new SineCosineAlgorithm(),
-                new FlowerPollinationAlgorithm(),
-                new CuckooSearchAlgorithm(),
-                new LateAcceptanceHillClimbingAlgorithm(),
+                new JayaAlgorithm(
+                        new AlgorithmMetadata("jaya", "Jaya Algorithm",
+                                "Numeric port of the legacy Jaya search strategy for constrained covering arrays.", true, true),
+                        new IdentityMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
+                new SineCosineAlgorithm(
+                        new AlgorithmMetadata("sine-cosine", "Sine Cosine Algorithm",
+                                "Numeric port of the legacy Sine Cosine search strategy.", true, true),
+                        new IdentityMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
+                new FlowerPollinationAlgorithm(
+                        new AlgorithmMetadata("flower-pollination", "Flower Pollination Algorithm",
+                                "Numeric port of the legacy Flower Pollination search strategy.", true, true),
+                        new IdentityMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
+                new CuckooSearchAlgorithm(
+                        new AlgorithmMetadata("cuckoo", "Cuckoo Search Algorithm",
+                                "Numeric port of the legacy Cuckoo Search strategy.", true, true),
+                        new LevyFlightMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
+                new LateAcceptanceHillClimbingAlgorithm(
+                        new AlgorithmMetadata("lahc", "Late Acceptance Hill Climbing",
+                                "Numeric port of the legacy LAHC search strategy for constrained covering arrays.", true, true),
+                        new LevyFlightMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
                 new QwoaAlgorithm(),
                 new QwoaEmcAlgorithm()
         );

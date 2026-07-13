@@ -1,5 +1,8 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.GreedyAcceptanceStrategy;
+import com.apexrd.ctsg.algorithm.diversification.IdentityMovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.RandomPopulationSeeder;
 import com.apexrd.ctsg.domain.Constraint;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
 import com.apexrd.ctsg.domain.GenerationResult;
@@ -16,7 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WhaleOptimizationAlgorithmTest {
 
-    private final WhaleOptimizationAlgorithm algorithm = new WhaleOptimizationAlgorithm();
+    private final WhaleOptimizationAlgorithm algorithm = new WhaleOptimizationAlgorithm(
+            new AlgorithmMetadata("woa", "Whale Optimization Algorithm",
+                    "Numeric port of the legacy population-based WOA search strategy.", true, true),
+            new IdentityMovementPerturbation(),
+            new GreedyAcceptanceStrategy(),
+            new RandomPopulationSeeder()
+    );
 
     @Test
     void generatesAValidSuiteThatCoversRemainingInteractions() {

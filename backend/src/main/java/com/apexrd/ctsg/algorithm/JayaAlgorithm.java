@@ -1,28 +1,47 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.AcceptanceStrategy;
+import com.apexrd.ctsg.algorithm.diversification.MovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.PopulationSeeder;
 import com.apexrd.ctsg.domain.CandidateSolution;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
 import com.apexrd.ctsg.domain.GenerationResult;
 import com.apexrd.ctsg.engine.InteractionKey;
-import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Component
+/**
+ * {@code MovementPerturbation} is applied as an extra jitter layer on top
+ * of Jaya's own offset-based reinitialization move, same role it plays for
+ * WOA. jaya-baseline uses the identity perturbation and is therefore
+ * unchanged from the pre-diversification implementation.
+ */
 public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
+
+    private static final int MAX_NO_IMPROVEMENT = 20;
+
+    private final AlgorithmMetadata metadata;
+    private final MovementPerturbation movementPerturbation;
+    private final AcceptanceStrategy acceptanceStrategy;
+
+    public JayaAlgorithm(
+            AlgorithmMetadata metadata,
+            MovementPerturbation movementPerturbation,
+            AcceptanceStrategy acceptanceStrategy,
+            PopulationSeeder populationSeeder
+    ) {
+        super(populationSeeder);
+        this.metadata = metadata;
+        this.movementPerturbation = movementPerturbation;
+        this.acceptanceStrategy = acceptanceStrategy;
+    }
 
     @Override
     public AlgorithmMetadata metadata() {
-        return new AlgorithmMetadata(
-                "jaya",
-                "Jaya Algorithm",
-                "Numeric port of the legacy Jaya search strategy for constrained covering arrays.",
-                true,
-                true
-        );
+        return metadata;
     }
 
     @Override
@@ -38,6 +57,9 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
             List<CandidateSolution> population,
             int maxIterations
     ) {
+        int noImprovement = 0;
+        int successiveNoImprovement = 1;
+
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             CandidateSolution best = findBestCandidate(population);
             CandidateSolution worst = findWorstCandidate(population);
@@ -48,7 +70,9 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
                 int candidateWeight = -1;
 
                 for (int attempt = 0; attempt < DEFAULT_REPAIR_ATTEMPTS; attempt++) {
-                    candidateValues = generateJayaCandidate(current, best, worst, problem);
+                    int[] moved = generateJayaCandidate(current, best, worst, problem);
+                    candidateValues = movementPerturbation.perturb(moved, problem);
+
                     if (!violatesConstraints(candidateValues, problem.constraints())) {
                         candidateWeight = scoreCandidate(candidateValues, parameterCombinations, uncovered);
                         break;
@@ -59,8 +83,20 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
                     throw new IllegalStateException("Jaya failed to generate a valid candidate within retry limits.");
                 }
 
-                if (candidateWeight > current.weight()) {
+                boolean accepted = acceptanceStrategy.accept(
+                        current.weight(), candidateWeight, iteration, maxIterations, successiveNoImprovement
+                );
+
+                if (accepted) {
                     population.set(index, new CandidateSolution(candidateValues, candidateWeight));
+                    noImprovement = 0;
+                    successiveNoImprovement = 1;
+                } else {
+                    noImprovement++;
+                    if (noImprovement >= MAX_NO_IMPROVEMENT) {
+                        successiveNoImprovement++;
+                        noImprovement = 0;
+                    }
                 }
             }
         }

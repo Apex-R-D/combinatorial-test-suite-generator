@@ -80,7 +80,7 @@ public class QwoaEmcAlgorithm extends QwoaAlgorithm {
                     double randomValue = ThreadLocalRandom.current().nextDouble();
                     double acceptance = Math.exp((-distance * Math.max(1, iteration + 1)) / (double) successiveNoImprovement);
 
-                    if (randomValue >= acceptance) {
+                    if (randomValue < acceptance) {
                         population.set(index, new CandidateSolution(candidateValues, candidateWeight));
                         noImprovement = 0;
                         successiveNoImprovement = 1;

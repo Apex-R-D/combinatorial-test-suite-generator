@@ -125,8 +125,8 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
             double r = random.nextDouble();
             double currentA = (2 * a * r) - a;
             double c = 2 * r;
-            int d = (int) Math.ceil((c * peer[i]) - next[i]);
-            int item = peer[i] - (((int) currentA) * d);
+            double d = Math.abs((c * peer[i]) - next[i]);
+            int item = (int) Math.round(peer[i] - (currentA * d));
             next[i] = normalizeValue(item, parameterSizes[i]);
         }
 
@@ -142,8 +142,8 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
             double r = random.nextDouble();
             double currentA = (2 * a * r) - a;
             double c = 2 * r;
-            int d = (int) Math.ceil((c * best[i]) - next[i]);
-            int item = best[i] - (((int) currentA) * d);
+            double d = Math.abs((c * best[i]) - next[i]);
+            int item = (int) Math.round(best[i] - (currentA * d));
             next[i] = normalizeValue(item, parameterSizes[i]);
         }
 
@@ -158,9 +158,9 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
         for (int i = 0; i < next.length; i++) {
             double r = random.nextDouble();
             double c = 2 * r;
-            double k = 180.0 * random.nextDouble(-1.0, 1.0) / Math.PI;
-            int distance = (int) Math.ceil((c * best[i]) - next[i]);
-            int item = best[i] + (int) (distance * Math.exp(B * k) * Math.cos(2 * Math.PI * k));
+            double k = random.nextDouble(-1.0, 1.0);
+            double distance = Math.abs((c * best[i]) - next[i]);
+            int item = (int) Math.round(best[i] + (distance * Math.exp(B * k) * Math.cos(2 * Math.PI * k)));
             next[i] = normalizeValue(item, parameterSizes[i]);
         }
 

@@ -1,5 +1,7 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.PopulationSeeder;
+import com.apexrd.ctsg.algorithm.diversification.RandomPopulationSeeder;
 import com.apexrd.ctsg.domain.CandidateSolution;
 import com.apexrd.ctsg.domain.Constraint;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
@@ -16,6 +18,16 @@ import java.util.concurrent.ThreadLocalRandom;
 abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorithm {
 
     protected static final int DEFAULT_REPAIR_ATTEMPTS = 128;
+
+    private final PopulationSeeder populationSeeder;
+
+    protected AbstractPopulationSearchAlgorithm() {
+        this(new RandomPopulationSeeder());
+    }
+
+    protected AbstractPopulationSearchAlgorithm(PopulationSeeder populationSeeder) {
+        this.populationSeeder = populationSeeder;
+    }
 
     protected GenerationResult generatePopulationBased(GenerationContext context) {
         long startedAt = System.nanoTime();
@@ -86,7 +98,7 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
     ) {
         List<CandidateSolution> population = new ArrayList<>(populationSize);
         for (int i = 0; i < populationSize; i++) {
-            int[] values = generateRandomValidCandidate(problem);
+            int[] values = generateRandomValidCandidate(problem, parameterCombinations, uncovered);
             population.add(new CandidateSolution(values, scoreCandidate(values, parameterCombinations, uncovered)));
         }
         return population;
@@ -103,7 +115,7 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
             int updatedWeight = scoreCandidate(candidate.values(), parameterCombinations, uncovered);
 
             if (updatedWeight == 0) {
-                int[] regenerated = generateRandomValidCandidate(problem);
+                int[] regenerated = generateRandomValidCandidate(problem, parameterCombinations, uncovered);
                 population.set(i, new CandidateSolution(
                         regenerated,
                         scoreCandidate(regenerated, parameterCombinations, uncovered)
@@ -147,22 +159,20 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
         return population.get(peerIndex);
     }
 
-    protected int[] generateRandomValidCandidate(CoveringArrayProblem problem) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        int[] parameterSizes = problem.parameterSizes();
-
+    protected int[] generateRandomValidCandidate(
+            CoveringArrayProblem problem,
+            List<int[]> parameterCombinations,
+            Set<InteractionKey> uncovered
+    ) {
         for (int attempt = 0; attempt < DEFAULT_REPAIR_ATTEMPTS; attempt++) {
-            int[] candidate = new int[parameterSizes.length];
-            for (int i = 0; i < parameterSizes.length; i++) {
-                candidate[i] = random.nextInt(parameterSizes[i]);
-            }
+            int[] candidate = populationSeeder.seed(problem, parameterCombinations, uncovered);
 
             if (!violatesConstraints(candidate, problem.constraints())) {
                 return candidate;
             }
         }
 
-        throw new IllegalStateException("Unable to generate a valid random candidate that satisfies the constraints.");
+        throw new IllegalStateException("Unable to generate a valid seeded candidate that satisfies the constraints.");
     }
 
     protected int[] buildCandidateFromInteraction(CoveringArrayProblem problem, InteractionKey seedInteraction) {

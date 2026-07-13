@@ -1,30 +1,51 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.AcceptanceStrategy;
+import com.apexrd.ctsg.algorithm.diversification.MovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.PopulationSeeder;
 import com.apexrd.ctsg.domain.CandidateSolution;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
 import com.apexrd.ctsg.domain.GenerationResult;
 import com.apexrd.ctsg.engine.InteractionKey;
-import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Component
+/**
+ * Unlike Cuckoo/LAHC, FPA's own Levy usage lives inside the global
+ * pollination branch only (canonical FPA: Levy-driven global pollination,
+ * uniform local pollination) - so {@code MovementPerturbation} here is an
+ * extra jitter layer applied on top of whichever branch fires, same role
+ * it plays for WOA. flower-pollination-baseline uses the identity
+ * perturbation and is therefore unchanged from the pre-diversification
+ * implementation.
+ */
 public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorithm {
 
     private static final double GLOBAL_POLLINATION_RATE = 0.8;
+    private static final int MAX_NO_IMPROVEMENT = 20;
+
+    private final AlgorithmMetadata metadata;
+    private final MovementPerturbation movementPerturbation;
+    private final AcceptanceStrategy acceptanceStrategy;
+
+    public FlowerPollinationAlgorithm(
+            AlgorithmMetadata metadata,
+            MovementPerturbation movementPerturbation,
+            AcceptanceStrategy acceptanceStrategy,
+            PopulationSeeder populationSeeder
+    ) {
+        super(populationSeeder);
+        this.metadata = metadata;
+        this.movementPerturbation = movementPerturbation;
+        this.acceptanceStrategy = acceptanceStrategy;
+    }
 
     @Override
     public AlgorithmMetadata metadata() {
-        return new AlgorithmMetadata(
-                "flower-pollination",
-                "Flower Pollination Algorithm",
-                "Numeric port of the legacy Flower Pollination search strategy.",
-                true,
-                true
-        );
+        return metadata;
     }
 
     @Override
@@ -40,6 +61,9 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
             List<CandidateSolution> population,
             int maxIterations
     ) {
+        int noImprovement = 0;
+        int successiveNoImprovement = 1;
+
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             CandidateSolution best = findBestCandidate(population);
 
@@ -49,13 +73,16 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
                 int candidateWeight = -1;
 
                 for (int attempt = 0; attempt < DEFAULT_REPAIR_ATTEMPTS; attempt++) {
+                    int[] moved;
                     if (ThreadLocalRandom.current().nextDouble() < GLOBAL_POLLINATION_RATE) {
-                        candidateValues = generateGlobalPollination(current.values(), best.values(), problem);
+                        moved = generateGlobalPollination(current.values(), best.values(), problem);
                     } else {
                         CandidateSolution peer1 = pickRandomPeer(population, index);
                         CandidateSolution peer2 = pickRandomPeer(population, index);
-                        candidateValues = generateLocalPollination(current.values(), peer1.values(), peer2.values(), problem);
+                        moved = generateLocalPollination(current.values(), peer1.values(), peer2.values(), problem);
                     }
+
+                    candidateValues = movementPerturbation.perturb(moved, problem);
 
                     if (!violatesConstraints(candidateValues, problem.constraints())) {
                         candidateWeight = scoreCandidate(candidateValues, parameterCombinations, uncovered);
@@ -67,8 +94,20 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
                     throw new IllegalStateException("Flower Pollination failed to generate a valid candidate within retry limits.");
                 }
 
-                if (candidateWeight > current.weight()) {
+                boolean accepted = acceptanceStrategy.accept(
+                        current.weight(), candidateWeight, iteration, maxIterations, successiveNoImprovement
+                );
+
+                if (accepted) {
                     population.set(index, new CandidateSolution(candidateValues, candidateWeight));
+                    noImprovement = 0;
+                    successiveNoImprovement = 1;
+                } else {
+                    noImprovement++;
+                    if (noImprovement >= MAX_NO_IMPROVEMENT) {
+                        successiveNoImprovement++;
+                        noImprovement = 0;
+                    }
                 }
             }
         }

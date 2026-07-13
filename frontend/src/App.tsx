@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { fetchAlgorithms, generateTestSuite } from "./api";
+import { AlgorithmSelect } from "./AlgorithmSelect";
 import { ConvergenceChart } from "./ConvergenceChart";
 import { CoverageWalkthrough } from "./CoverageWalkthrough";
 import { ReferencesPage } from "./ReferencesPage";
@@ -204,6 +205,7 @@ function App() {
 
   const exhaustiveSuiteSize = result ? calculateExhaustiveSuiteSize(lastSubmittedParameters) : 0;
   const reductionPercentage = result ? calculateReductionPercentage(exhaustiveSuiteSize, result.suiteSize) : 0;
+  const selectedAlgorithm = algorithms.find((algorithm) => algorithm.id === formState.algorithmId) ?? null;
 
   return (
     <div className="app-shell">
@@ -299,17 +301,13 @@ function App() {
                 <form className="generator-form" onSubmit={handleSubmit}>
                   <label className="field">
                     <span>Algorithm</span>
-                    <select
+                    <AlgorithmSelect
+                      algorithms={algorithms}
                       value={formState.algorithmId}
-                      onChange={(event) => setFormState((current) => ({ ...current, algorithmId: event.target.value }))}
+                      onChange={(algorithmId) => setFormState((current) => ({ ...current, algorithmId }))}
                       disabled={loadingAlgorithms}
-                    >
-                      {algorithms.map((algorithm) => (
-                        <option key={algorithm.id} value={algorithm.id}>
-                          {algorithm.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
+                    {selectedAlgorithm ? <small>{selectedAlgorithm.description}</small> : null}
                   </label>
 
                   <label className="field">

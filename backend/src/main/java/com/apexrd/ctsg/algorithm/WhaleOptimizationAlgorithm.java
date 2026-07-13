@@ -1,12 +1,14 @@
 package com.apexrd.ctsg.algorithm;
 
+import com.apexrd.ctsg.algorithm.diversification.AcceptanceStrategy;
+import com.apexrd.ctsg.algorithm.diversification.MovementPerturbation;
+import com.apexrd.ctsg.algorithm.diversification.PopulationSeeder;
 import com.apexrd.ctsg.domain.CandidateSolution;
 import com.apexrd.ctsg.domain.Constraint;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
 import com.apexrd.ctsg.domain.GenerationResult;
 import com.apexrd.ctsg.engine.InteractionGenerator;
 import com.apexrd.ctsg.engine.InteractionKey;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,22 +16,33 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Component
 public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
 
     private static final int DEFAULT_REPAIR_ATTEMPTS = 128;
+    private static final int MAX_NO_IMPROVEMENT = 20;
     private static final double A_MAX = 2.0;
     private static final double B = 5.0;
 
+    private final AlgorithmMetadata metadata;
+    private final MovementPerturbation movementPerturbation;
+    private final AcceptanceStrategy acceptanceStrategy;
+    private final PopulationSeeder populationSeeder;
+
+    public WhaleOptimizationAlgorithm(
+            AlgorithmMetadata metadata,
+            MovementPerturbation movementPerturbation,
+            AcceptanceStrategy acceptanceStrategy,
+            PopulationSeeder populationSeeder
+    ) {
+        this.metadata = metadata;
+        this.movementPerturbation = movementPerturbation;
+        this.acceptanceStrategy = acceptanceStrategy;
+        this.populationSeeder = populationSeeder;
+    }
+
     @Override
     public AlgorithmMetadata metadata() {
-        return new AlgorithmMetadata(
-                "woa",
-                "Whale Optimization Algorithm",
-                "Numeric port of the legacy population-based WOA search strategy.",
-                true,
-                true
-        );
+        return metadata;
     }
 
     @Override
@@ -94,7 +107,7 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
     ) {
         List<CandidateSolution> population = new ArrayList<>(populationSize);
         for (int i = 0; i < populationSize; i++) {
-            int[] values = generateRandomValidCandidate(problem);
+            int[] values = generateSeededValidCandidate(problem, parameterCombinations, uncovered);
             population.add(new CandidateSolution(values, scoreCandidate(values, parameterCombinations, uncovered)));
         }
         return population;
@@ -107,6 +120,9 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             List<CandidateSolution> population,
             int maxIterations
     ) {
+        int noImprovement = 0;
+        int successiveNoImprovement = 1;
+
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             double a = A_MAX - ((double) iteration * A_MAX / Math.max(1, maxIterations));
 
@@ -122,16 +138,19 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                     double p = random.nextDouble();
                     double aCoefficient = (2 * a * random.nextDouble()) - a;
 
+                    int[] moved;
                     if (p < 0.5) {
                         if (Math.abs(aCoefficient) < 1.0) {
-                            CandidateSolution peer = pickRandomPeer(population, index);
-                            candidateValues = generateEncirclePrey1(current.values(), peer.values(), problem, a);
+                            moved = generateEncirclePrey2(current.values(), bestCandidate.values(), problem, a);
                         } else {
-                            candidateValues = generateEncirclePrey2(current.values(), bestCandidate.values(), problem, a);
+                            CandidateSolution peer = pickRandomPeer(population, index);
+                            moved = generateEncirclePrey1(current.values(), peer.values(), problem, a);
                         }
                     } else {
-                        candidateValues = generateBubbleNet(current.values(), bestCandidate.values(), problem);
+                        moved = generateBubbleNet(current.values(), bestCandidate.values(), problem);
                     }
+
+                    candidateValues = movementPerturbation.perturb(moved, problem);
 
                     if (!violatesConstraints(candidateValues, problem.constraints())) {
                         candidateWeight = scoreCandidate(candidateValues, parameterCombinations, uncovered);
@@ -143,8 +162,20 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                     throw new IllegalStateException("WOA failed to generate a valid candidate within retry limits.");
                 }
 
-                if (candidateWeight > current.weight()) {
+                boolean accepted = acceptanceStrategy.accept(
+                        current.weight(), candidateWeight, iteration, maxIterations, successiveNoImprovement
+                );
+
+                if (accepted) {
                     population.set(index, new CandidateSolution(candidateValues, candidateWeight));
+                    noImprovement = 0;
+                    successiveNoImprovement = 1;
+                } else {
+                    noImprovement++;
+                    if (noImprovement >= MAX_NO_IMPROVEMENT) {
+                        successiveNoImprovement++;
+                        noImprovement = 0;
+                    }
                 }
             }
         }
@@ -170,8 +201,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             double r = random.nextDouble();
             double currentA = (2 * a * r) - a;
             double c = 2 * r;
-            int d = (int) Math.ceil((c * randomPeer[i]) - next[i]);
-            int item = randomPeer[i] - (((int) currentA) * d);
+            double d = Math.abs((c * randomPeer[i]) - next[i]);
+            int item = (int) Math.round(randomPeer[i] - (currentA * d));
             next[i] = normalizeValue(item, parameterSizes[i], random);
         }
 
@@ -187,8 +218,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             double r = random.nextDouble();
             double currentA = (2 * a * r) - a;
             double c = 2 * r;
-            int d = (int) Math.ceil((c * best[i]) - next[i]);
-            int item = best[i] - (((int) currentA) * d);
+            double d = Math.abs((c * best[i]) - next[i]);
+            int item = (int) Math.round(best[i] - (currentA * d));
             next[i] = normalizeValue(item, parameterSizes[i], random);
         }
 
@@ -203,9 +234,9 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         for (int i = 0; i < next.length; i++) {
             double r = random.nextDouble();
             double c = 2 * r;
-            double k = 180 * random.nextDouble(-1.0, 1.0) / Math.PI;
-            int distance = (int) Math.ceil((c * best[i]) - next[i]);
-            int item = best[i] + (int) (distance * Math.exp(B * k) * Math.cos(2 * Math.PI * k));
+            double k = random.nextDouble(-1.0, 1.0);
+            double distance = Math.abs((c * best[i]) - next[i]);
+            int item = (int) Math.round(best[i] + (distance * Math.exp(B * k) * Math.cos(2 * Math.PI * k)));
             next[i] = normalizeValue(item, parameterSizes[i], random);
         }
 
@@ -230,7 +261,7 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             int updatedWeight = scoreCandidate(candidate.values(), parameterCombinations, uncovered);
 
             if (updatedWeight == 0) {
-                int[] regenerated = generateRandomValidCandidate(problem);
+                int[] regenerated = generateSeededValidCandidate(problem, parameterCombinations, uncovered);
                 population.set(i, new CandidateSolution(
                         regenerated,
                         scoreCandidate(regenerated, parameterCombinations, uncovered)
@@ -254,22 +285,20 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         return best;
     }
 
-    private int[] generateRandomValidCandidate(CoveringArrayProblem problem) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        int[] parameterSizes = problem.parameterSizes();
-
+    private int[] generateSeededValidCandidate(
+            CoveringArrayProblem problem,
+            List<int[]> parameterCombinations,
+            Set<InteractionKey> uncovered
+    ) {
         for (int attempt = 0; attempt < DEFAULT_REPAIR_ATTEMPTS; attempt++) {
-            int[] candidate = new int[parameterSizes.length];
-            for (int i = 0; i < parameterSizes.length; i++) {
-                candidate[i] = random.nextInt(parameterSizes[i]);
-            }
+            int[] candidate = populationSeeder.seed(problem, parameterCombinations, uncovered);
 
             if (!violatesConstraints(candidate, problem.constraints())) {
                 return candidate;
             }
         }
 
-        throw new IllegalStateException("Unable to generate a valid random candidate that satisfies the constraints.");
+        throw new IllegalStateException("Unable to generate a valid seeded candidate that satisfies the constraints.");
     }
 
     private boolean violatesConstraints(int[] candidate, List<Constraint> constraints) {
