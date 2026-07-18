@@ -51,7 +51,7 @@ public class SineCosineAlgorithm extends AbstractPopulationSearchAlgorithm {
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -60,6 +60,8 @@ public class SineCosineAlgorithm extends AbstractPopulationSearchAlgorithm {
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             double r1 = MAGNITUDE - ((double) iteration * MAGNITUDE / Math.max(1, maxIterations));
@@ -106,7 +108,15 @@ public class SineCosineAlgorithm extends AbstractPopulationSearchAlgorithm {
                     }
                 }
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     private int[] generateSineCandidate(int[] current, int[] best, CoveringArrayProblem problem, double r1) {

@@ -30,6 +30,8 @@ export interface GenerationMetadata {
   candidatePoolSize: number;
   maxSearchIterations: number;
   convergenceHistory: number[];
+  convergenceIteration: number;
+  averageConvergenceIteration: number;
 }
 
 export interface GenerationResponse {

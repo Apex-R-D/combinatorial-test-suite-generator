@@ -27,7 +27,7 @@ public class QwoaEmcAlgorithm extends QwoaAlgorithm {
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -39,6 +39,8 @@ public class QwoaEmcAlgorithm extends QwoaAlgorithm {
         int currentActionId = ThreadLocalRandom.current().nextInt(3);
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             double a = 2.0 - ((double) iteration * 2.0 / Math.max(1, maxIterations));
@@ -106,6 +108,14 @@ public class QwoaEmcAlgorithm extends QwoaAlgorithm {
                 currentStateId = nextStateId;
                 currentActionId = nextActionId;
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 }

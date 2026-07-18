@@ -68,10 +68,13 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         List<int[]> generatedSuite = new ArrayList<>();
         List<Integer> convergenceHistory = new ArrayList<>();
         convergenceHistory.add(initialInteractionCount);
+        List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
-            runWoaIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+            int stepConvergenceIteration =
+                    runWoaIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+            stepConvergenceIterations.add(stepConvergenceIteration);
 
             CandidateSolution best = findBestCandidate(population);
             generatedSuite.add(best.values());
@@ -95,8 +98,20 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                 executionTimeMs,
                 context.candidatePoolSize(),
                 context.maxSearchIterations(),
-                convergenceHistory
+                convergenceHistory,
+                averageOf(stepConvergenceIterations)
         );
+    }
+
+    private static double averageOf(List<Integer> values) {
+        if (values.isEmpty()) {
+            return 0.0;
+        }
+        long sum = 0;
+        for (int value : values) {
+            sum += value;
+        }
+        return (double) sum / values.size();
     }
 
     private List<CandidateSolution> initializePopulation(
@@ -113,7 +128,7 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         return population;
     }
 
-    private void runWoaIterations(
+    private int runWoaIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -122,6 +137,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             double a = A_MAX - ((double) iteration * A_MAX / Math.max(1, maxIterations));
@@ -178,7 +195,15 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                     }
                 }
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     private CandidateSolution pickRandomPeer(List<CandidateSolution> population, int currentIndex) {

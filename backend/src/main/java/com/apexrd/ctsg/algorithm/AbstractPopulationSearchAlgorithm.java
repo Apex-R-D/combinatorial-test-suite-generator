@@ -51,10 +51,13 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
         List<int[]> generatedSuite = new ArrayList<>();
         List<Integer> convergenceHistory = new ArrayList<>();
         convergenceHistory.add(initialInteractionCount);
+        List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
-            runSearchIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+            int stepConvergenceIteration =
+                    runSearchIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+            stepConvergenceIterations.add(stepConvergenceIteration);
 
             CandidateSolution best = findBestCandidate(population);
             generatedSuite.add(best.values());
@@ -78,11 +81,28 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
                 executionTimeMs,
                 context.candidatePoolSize(),
                 context.maxSearchIterations(),
-                convergenceHistory
+                convergenceHistory,
+                averageOf(stepConvergenceIterations)
         );
     }
 
-    protected abstract void runSearchIterations(
+    /**
+     * Average, across every test-case-construction step in a single run, of the inner-search
+     * iteration at which that step's best candidate stopped improving (I_conv). Empty runs
+     * (already fully covered) report 0.
+     */
+    protected static double averageOf(List<Integer> values) {
+        if (values.isEmpty()) {
+            return 0.0;
+        }
+        long sum = 0;
+        for (int value : values) {
+            sum += value;
+        }
+        return (double) sum / values.size();
+    }
+
+    protected abstract int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,

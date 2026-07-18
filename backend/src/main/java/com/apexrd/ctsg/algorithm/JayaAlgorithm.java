@@ -50,7 +50,7 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -59,6 +59,8 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             CandidateSolution best = findBestCandidate(population);
@@ -99,7 +101,15 @@ public class JayaAlgorithm extends AbstractPopulationSearchAlgorithm {
                     }
                 }
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     private int[] generateJayaCandidate(

@@ -47,11 +47,13 @@ public class GenerationService {
         GenerationResult bestResult = null;
         long totalExecutionTimeMs = 0L;
         long totalSuiteSize = 0L;
+        double totalConvergenceIteration = 0.0;
 
         for (int runIndex = 0; runIndex < numberOfRuns; runIndex++) {
             GenerationResult currentResult = algorithmRegistry.generate(request.algorithmId(), context);
             totalExecutionTimeMs += currentResult.executionTimeMs();
             totalSuiteSize += currentResult.testCases().size();
+            totalConvergenceIteration += currentResult.convergenceIteration();
 
             if (bestResult == null || isBetterResult(currentResult, bestResult)) {
                 bestResult = currentResult;
@@ -67,6 +69,7 @@ public class GenerationService {
                 : bestResult.testCases();
 
         double averageSuiteSize = (double) totalSuiteSize / numberOfRuns;
+        double averageConvergenceIteration = totalConvergenceIteration / numberOfRuns;
 
         return new GenerateTestSuiteResponse(
                 bestResult.algorithmId(),
@@ -83,7 +86,9 @@ public class GenerationService {
                         averageSuiteSize,
                         bestResult.candidatePoolSize(),
                         bestResult.maxSearchIterations(),
-                        bestResult.convergenceHistory()
+                        bestResult.convergenceHistory(),
+                        bestResult.convergenceIteration(),
+                        averageConvergenceIteration
                 )
         );
     }

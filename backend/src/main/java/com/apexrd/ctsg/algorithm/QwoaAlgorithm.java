@@ -34,7 +34,7 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -44,6 +44,8 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
         double[][] qTable = new double[3][3];
         int currentStateId = ThreadLocalRandom.current().nextInt(3);
         int currentActionId = ThreadLocalRandom.current().nextInt(3);
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             double a = A_MAX - ((double) iteration * A_MAX / Math.max(1, maxIterations));
@@ -93,7 +95,15 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
                 currentStateId = nextStateId;
                 currentActionId = nextActionId;
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     protected int[] generateQwoaCandidate(

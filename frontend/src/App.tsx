@@ -272,6 +272,14 @@ function App() {
                     <strong>{result.metadata.averageSuiteSize.toFixed(2)}</strong>
                   </article>
                   <article className="metric-card compact">
+                    <span className="metric-label">Convergence Iteration</span>
+                    <strong>{result.metadata.convergenceIteration.toFixed(1)}</strong>
+                  </article>
+                  <article className="metric-card compact average-card">
+                    <span className="metric-label">Avg Convergence Iter.</span>
+                    <strong>{result.metadata.averageConvergenceIteration.toFixed(1)}</strong>
+                  </article>
+                  <article className="metric-card compact">
                     <span className="metric-label">Algorithm</span>
                     <strong>{result.algorithmName}</strong>
                   </article>

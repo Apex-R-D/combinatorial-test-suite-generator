@@ -49,7 +49,7 @@ public class CuckooSearchAlgorithm extends AbstractPopulationSearchAlgorithm {
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -58,6 +58,8 @@ public class CuckooSearchAlgorithm extends AbstractPopulationSearchAlgorithm {
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             for (int index = 0; index < population.size(); index++) {
@@ -104,7 +106,15 @@ public class CuckooSearchAlgorithm extends AbstractPopulationSearchAlgorithm {
                     population.set(worstIndex, new CandidateSolution(replacement, replacementWeight));
                 }
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     private int indexOfWorstCandidate(List<CandidateSolution> population) {

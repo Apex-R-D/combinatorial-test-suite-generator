@@ -46,14 +46,16 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
         List<int[]> generatedSuite = new ArrayList<>();
         List<Integer> convergenceHistory = new ArrayList<>();
         convergenceHistory.add(initialInteractionCount);
+        List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
-            int[] bestCandidate = findBestCandidate(problem, parameterCombinations, uncovered, interactionPool,
+            CandidateOutcome outcome = findBestCandidate(problem, parameterCombinations, uncovered, interactionPool,
                     context.candidatePoolSize(), context.maxSearchIterations());
 
-            generatedSuite.add(bestCandidate);
-            removeCoveredInteractions(bestCandidate, parameterCombinations, uncovered);
+            generatedSuite.add(outcome.values());
+            stepConvergenceIterations.add(outcome.convergenceIteration());
+            removeCoveredInteractions(outcome.values(), parameterCombinations, uncovered);
             convergenceHistory.add(uncovered.size());
             safetyCounter++;
 
@@ -72,11 +74,26 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
                 executionTimeMs,
                 context.candidatePoolSize(),
                 context.maxSearchIterations(),
-                convergenceHistory
+                convergenceHistory,
+                averageOf(stepConvergenceIterations)
         );
     }
 
-    private int[] findBestCandidate(
+    private record CandidateOutcome(int[] values, int convergenceIteration) {
+    }
+
+    private static double averageOf(List<Integer> values) {
+        if (values.isEmpty()) {
+            return 0.0;
+        }
+        long sum = 0;
+        for (int value : values) {
+            sum += value;
+        }
+        return (double) sum / values.size();
+    }
+
+    private CandidateOutcome findBestCandidate(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -86,6 +103,7 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
     ) {
         int[] bestCandidate = null;
         int bestWeight = -1;
+        int convergenceIteration = 0;
         int attempts = Math.max(candidatePoolSize, maxSearchIterations);
 
         for (int attempt = 0; attempt < attempts; attempt++) {
@@ -96,6 +114,7 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
             if (weight > bestWeight) {
                 bestWeight = weight;
                 bestCandidate = candidate;
+                convergenceIteration = attempt + 1;
             }
 
             if (bestWeight == parameterCombinations.size()) {
@@ -107,7 +126,7 @@ public class GreedyCoverageAlgorithm implements CombinatorialAlgorithm {
             throw new IllegalStateException("Failed to build a valid candidate test case.");
         }
 
-        return bestCandidate;
+        return new CandidateOutcome(bestCandidate, convergenceIteration);
     }
 
     private InteractionKey pickUncoveredInteraction(Set<InteractionKey> uncovered, List<InteractionKey> interactionPool) {

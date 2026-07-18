@@ -12,6 +12,8 @@ public record GenerationMetadataResponse(
         double averageSuiteSize,
         int candidatePoolSize,
         int maxSearchIterations,
-        List<Integer> convergenceHistory
+        List<Integer> convergenceHistory,
+        double convergenceIteration,
+        double averageConvergenceIteration
 ) {
 }

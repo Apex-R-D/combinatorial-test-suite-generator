@@ -55,12 +55,14 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
         List<int[]> generatedSuite = new ArrayList<>();
         List<Integer> convergenceHistory = new ArrayList<>();
         convergenceHistory.add(initialInteractionCount);
+        List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
         while (!uncovered.isEmpty()) {
-            CandidateSolution best = runLocalSearch(problem, parameterCombinations, uncovered, context);
-            generatedSuite.add(best.values());
-            removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
+            LocalSearchOutcome outcome = runLocalSearch(problem, parameterCombinations, uncovered, context);
+            stepConvergenceIterations.add(outcome.convergenceIteration());
+            generatedSuite.add(outcome.best().values());
+            removeCoveredInteractions(outcome.best().values(), parameterCombinations, uncovered);
             convergenceHistory.add(uncovered.size());
 
             safetyCounter++;
@@ -78,11 +80,15 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
                 executionTimeMs,
                 context.candidatePoolSize(),
                 context.maxSearchIterations(),
-                convergenceHistory
+                convergenceHistory,
+                averageOf(stepConvergenceIterations)
         );
     }
 
-    private CandidateSolution runLocalSearch(
+    private record LocalSearchOutcome(CandidateSolution best, int convergenceIteration) {
+    }
+
+    private LocalSearchOutcome runLocalSearch(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -97,6 +103,7 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
 
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < context.maxSearchIterations(); iteration++) {
             int slot = iteration % historyLength;
@@ -139,10 +146,11 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
             historyWeights[slot] = current.weight();
             if (current.weight() > best.weight()) {
                 best = current;
+                convergenceIteration = iteration + 1;
             }
         }
 
-        return best;
+        return new LocalSearchOutcome(best, convergenceIteration);
     }
 
     private CandidateSolution createSeededSolution(
@@ -179,7 +187,7 @@ public class LateAcceptanceHillClimbingAlgorithm extends AbstractPopulationSearc
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,

@@ -14,6 +14,7 @@ public final class GenerationResult {
     private final int candidatePoolSize;
     private final int maxSearchIterations;
     private final List<Integer> convergenceHistory;
+    private final double convergenceIteration;
 
     public GenerationResult(
             String algorithmId,
@@ -23,7 +24,8 @@ public final class GenerationResult {
             long executionTimeMs,
             int candidatePoolSize,
             int maxSearchIterations,
-            List<Integer> convergenceHistory
+            List<Integer> convergenceHistory,
+            double convergenceIteration
     ) {
         this.algorithmId = algorithmId;
         this.algorithmName = algorithmName;
@@ -33,6 +35,7 @@ public final class GenerationResult {
         this.candidatePoolSize = candidatePoolSize;
         this.maxSearchIterations = maxSearchIterations;
         this.convergenceHistory = Collections.unmodifiableList(new ArrayList<>(convergenceHistory));
+        this.convergenceIteration = convergenceIteration;
     }
 
     public String algorithmId() {
@@ -65,5 +68,13 @@ public final class GenerationResult {
 
     public List<Integer> convergenceHistory() {
         return convergenceHistory;
+    }
+
+    /**
+     * I_conv: average, across this run's test-case-construction steps, of the inner-search
+     * iteration at which each step's best candidate was last improved before stalling.
+     */
+    public double convergenceIteration() {
+        return convergenceIteration;
     }
 }

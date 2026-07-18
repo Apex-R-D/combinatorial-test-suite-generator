@@ -54,7 +54,7 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
     }
 
     @Override
-    protected void runSearchIterations(
+    protected int runSearchIterations(
             CoveringArrayProblem problem,
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
@@ -63,6 +63,8 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
+        int bestEverWeight = findBestCandidate(population).weight();
+        int convergenceIteration = 0;
 
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             CandidateSolution best = findBestCandidate(population);
@@ -110,7 +112,15 @@ public class FlowerPollinationAlgorithm extends AbstractPopulationSearchAlgorith
                     }
                 }
             }
+
+            int iterationBestWeight = findBestCandidate(population).weight();
+            if (iterationBestWeight > bestEverWeight) {
+                bestEverWeight = iterationBestWeight;
+                convergenceIteration = iteration + 1;
+            }
         }
+
+        return convergenceIteration;
     }
 
     private int[] generateGlobalPollination(int[] current, int[] best, CoveringArrayProblem problem) {
