@@ -17,6 +17,16 @@ export interface GenerationRequest {
   numberOfRuns?: number;
   candidatePoolSize?: number;
   maxSearchIterations?: number;
+  includeDiversityAnalysis?: boolean;
+}
+
+export interface DiversityAnalysis {
+  averageExploration: number[];
+  averageExploitation: number[];
+  perRunExploration: number[][];
+  averageExplorationPercent: number;
+  averageExploitationPercent: number;
+  runCount: number;
 }
 
 export interface GenerationMetadata {
@@ -32,6 +42,7 @@ export interface GenerationMetadata {
   convergenceHistory: number[];
   convergenceIteration: number;
   averageConvergenceIteration: number;
+  diversity?: DiversityAnalysis | null;
 }
 
 export interface GenerationResponse {

@@ -96,6 +96,8 @@ public class QwoaAlgorithm extends AbstractPopulationSearchAlgorithm {
                 currentActionId = nextActionId;
             }
 
+            recordDiversity(iteration, population);
+
             int iterationBestWeight = findBestCandidate(population).weight();
             if (iterationBestWeight > bestEverWeight) {
                 bestEverWeight = iterationBestWeight;

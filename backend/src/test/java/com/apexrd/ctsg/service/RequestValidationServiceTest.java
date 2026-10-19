@@ -23,6 +23,7 @@ class RequestValidationServiceTest {
                 OutputMode.SIZE_ONLY,
                 null,
                 null,
+                null,
                 null
         );
 

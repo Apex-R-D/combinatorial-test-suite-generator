@@ -14,6 +14,7 @@ public record GenerationMetadataResponse(
         int maxSearchIterations,
         List<Integer> convergenceHistory,
         double convergenceIteration,
-        double averageConvergenceIteration
+        double averageConvergenceIteration,
+        DiversityAnalysisResponse diversity
 ) {
 }

@@ -21,6 +21,15 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
 
     private final PopulationSeeder populationSeeder;
 
+    /**
+     * HD-DWDM probe for the run executing on the current request thread, or
+     * {@code null} when diversity analysis is disabled. Held per-thread so a
+     * single (Spring-singleton) algorithm bean can serve concurrent requests
+     * while {@link #runSearchIterations} records against the right probe via
+     * {@link #recordDiversity(int, List)}.
+     */
+    private final ThreadLocal<DiversityProbe> activeProbe = new ThreadLocal<>();
+
     protected AbstractPopulationSearchAlgorithm() {
         this(new RandomPopulationSeeder());
     }
@@ -54,21 +63,31 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
         List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
-        while (!uncovered.isEmpty()) {
-            int stepConvergenceIteration =
-                    runSearchIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
-            stepConvergenceIterations.add(stepConvergenceIteration);
+        DiversityProbe probe = context.diversityProbe();
+        if (probe != null) {
+            probe.beginRun(context.maxSearchIterations());
+            activeProbe.set(probe);
+        }
 
-            CandidateSolution best = findBestCandidate(population);
-            generatedSuite.add(best.values());
-            removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
-            convergenceHistory.add(uncovered.size());
-            refreshPopulation(problem, parameterCombinations, uncovered, population);
+        try {
+            while (!uncovered.isEmpty()) {
+                int stepConvergenceIteration =
+                        runSearchIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+                stepConvergenceIterations.add(stepConvergenceIteration);
 
-            safetyCounter++;
-            if (safetyCounter > initialInteractionCount + 1_000) {
-                throw new IllegalStateException(metadata().name() + " exceeded a safe number of iterations.");
+                CandidateSolution best = findBestCandidate(population);
+                generatedSuite.add(best.values());
+                removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
+                convergenceHistory.add(uncovered.size());
+                refreshPopulation(problem, parameterCombinations, uncovered, population);
+
+                safetyCounter++;
+                if (safetyCounter > initialInteractionCount + 1_000) {
+                    throw new IllegalStateException(metadata().name() + " exceeded a safe number of iterations.");
+                }
             }
+        } finally {
+            activeProbe.remove();
         }
 
         long executionTimeMs = (System.nanoTime() - startedAt) / 1_000_000L;
@@ -100,6 +119,19 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
             sum += value;
         }
         return (double) sum / values.size();
+    }
+
+    /**
+     * HD-DWDM hook: records one post-update population snapshot for the current
+     * inner-search iteration. No-op when diversity analysis is disabled.
+     * Subclasses call this once per outer iteration, after the whole population
+     * has been updated, so the measurement uses a single consistent snapshot.
+     */
+    protected void recordDiversity(int iteration, List<CandidateSolution> population) {
+        DiversityProbe probe = activeProbe.get();
+        if (probe != null) {
+            probe.record(iteration, population);
+        }
     }
 
     protected abstract int runSearchIterations(

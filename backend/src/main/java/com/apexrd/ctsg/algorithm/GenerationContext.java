@@ -7,7 +7,16 @@ public record GenerationContext(
         CoveringArrayProblem problem,
         OutputMode outputMode,
         int candidatePoolSize,
-        int maxSearchIterations
+        int maxSearchIterations,
+        DiversityProbe diversityProbe
 ) {
+    /** Convenience constructor for callers that do not collect HD-DWDM diversity. */
+    public GenerationContext(
+            CoveringArrayProblem problem,
+            OutputMode outputMode,
+            int candidatePoolSize,
+            int maxSearchIterations
+    ) {
+        this(problem, outputMode, candidatePoolSize, maxSearchIterations, null);
+    }
 }
-

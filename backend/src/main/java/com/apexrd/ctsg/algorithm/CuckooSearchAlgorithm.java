@@ -107,6 +107,8 @@ public class CuckooSearchAlgorithm extends AbstractPopulationSearchAlgorithm {
                 }
             }
 
+            recordDiversity(iteration, population);
+
             int iterationBestWeight = findBestCandidate(population).weight();
             if (iterationBestWeight > bestEverWeight) {
                 bestEverWeight = iterationBestWeight;

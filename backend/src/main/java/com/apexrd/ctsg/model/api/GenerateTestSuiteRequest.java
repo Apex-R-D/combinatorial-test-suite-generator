@@ -15,6 +15,7 @@ public record GenerateTestSuiteRequest(
         @NotNull OutputMode outputMode,
         @Min(1) Integer numberOfRuns,
         @Min(1) Integer maxSearchIterations,
-        @Min(1) Integer candidatePoolSize
+        @Min(1) Integer candidatePoolSize,
+        Boolean includeDiversityAnalysis
 ) {
 }

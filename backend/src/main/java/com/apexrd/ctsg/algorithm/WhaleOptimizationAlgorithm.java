@@ -71,9 +71,14 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
         List<Integer> stepConvergenceIterations = new ArrayList<>();
         int safetyCounter = 0;
 
+        DiversityProbe probe = context.diversityProbe();
+        if (probe != null) {
+            probe.beginRun(context.maxSearchIterations());
+        }
+
         while (!uncovered.isEmpty()) {
             int stepConvergenceIteration =
-                    runWoaIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
+                    runWoaIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations(), probe);
             stepConvergenceIterations.add(stepConvergenceIteration);
 
             CandidateSolution best = findBestCandidate(population);
@@ -133,7 +138,8 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
             List<int[]> parameterCombinations,
             Set<InteractionKey> uncovered,
             List<CandidateSolution> population,
-            int maxIterations
+            int maxIterations,
+            DiversityProbe probe
     ) {
         int noImprovement = 0;
         int successiveNoImprovement = 1;
@@ -194,6 +200,10 @@ public class WhaleOptimizationAlgorithm implements CombinatorialAlgorithm {
                         noImprovement = 0;
                     }
                 }
+            }
+
+            if (probe != null) {
+                probe.record(iteration, population);
             }
 
             int iterationBestWeight = findBestCandidate(population).weight();

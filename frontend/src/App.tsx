@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { fetchAlgorithms, generateTestSuite } from "./api";
 import { AlgorithmSelect } from "./AlgorithmSelect";
 import { ConvergenceChart } from "./ConvergenceChart";
+import { DiversityChart } from "./DiversityChart";
 import { CoverageWalkthrough } from "./CoverageWalkthrough";
 import { ReferencesPage } from "./ReferencesPage";
 import type { AlgorithmSummary, GenerationResponse, OutputMode } from "./types";
@@ -38,6 +39,7 @@ interface FormState {
   numberOfRuns: string;
   candidatePoolSize: string;
   maxSearchIterations: string;
+  includeDiversityAnalysis: boolean;
 }
 
 const navigationItems: Array<{ id: PageId; label: string }> = [
@@ -54,7 +56,8 @@ const initialFormState: FormState = {
   outputMode: "SIZE_AND_TEST_CASES",
   numberOfRuns: "1",
   candidatePoolSize: "48",
-  maxSearchIterations: "96"
+  maxSearchIterations: "96",
+  includeDiversityAnalysis: false
 };
 
 function parseIntegerList(text: string, label: string): number[] {
@@ -191,7 +194,8 @@ function App() {
         outputMode: formState.outputMode,
         numberOfRuns: Number.parseInt(formState.numberOfRuns, 10),
         candidatePoolSize: Number.parseInt(formState.candidatePoolSize, 10),
-        maxSearchIterations: Number.parseInt(formState.maxSearchIterations, 10)
+        maxSearchIterations: Number.parseInt(formState.maxSearchIterations, 10),
+        includeDiversityAnalysis: formState.includeDiversityAnalysis
       });
 
       setLastSubmittedParameters(parameters);
@@ -316,6 +320,20 @@ function App() {
                       disabled={loadingAlgorithms}
                     />
                     {selectedAlgorithm ? <small>{selectedAlgorithm.description}</small> : null}
+                  </label>
+
+                  <label className="field field-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={formState.includeDiversityAnalysis}
+                      onChange={(event) =>
+                        setFormState((current) => ({ ...current, includeDiversityAnalysis: event.target.checked }))
+                      }
+                    />
+                    <span>
+                      Analyze exploration vs. exploitation (HD-DWDM)
+                      <small>Measures population diversity per iteration and renders an exploration/exploitation panel below the results.</small>
+                    </span>
                   </label>
 
                   <label className="field">
@@ -480,6 +498,28 @@ function App() {
             </div>
 
             {result ? <ConvergenceChart history={result.metadata.convergenceHistory} /> : null}
+
+            {result && result.metadata.diversity ? (
+              <DiversityChart diversity={result.metadata.diversity} />
+            ) : result && formState.includeDiversityAnalysis ? (
+              <section className="panel diversity-panel">
+                <div className="panel-heading">
+                  <div>
+                    <span className="panel-kicker">Diversity</span>
+                    <h2>Exploration vs. Exploitation (HD-DWDM)</h2>
+                  </div>
+                  <span className="status-pill">Not available</span>
+                </div>
+                <div className="empty-state">
+                  <strong>Diversity analysis is not available for this algorithm.</strong>
+                  <p>
+                    HD-DWDM measures population diversity, so it applies to population-based metaheuristics
+                    (AO, WOA, Jaya, Cuckoo, Flower Pollination, Sine Cosine, QWOA). Single-solution or
+                    deterministic strategies do not expose a population to measure.
+                  </p>
+                </div>
+              </section>
+            ) : null}
 
             <section className="seo-copy-panel">
               <div className="seo-copy-grid">

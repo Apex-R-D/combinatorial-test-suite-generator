@@ -1,8 +1,11 @@
 package com.apexrd.ctsg.service;
 
+import com.apexrd.ctsg.algorithm.DiversityProbe;
 import com.apexrd.ctsg.algorithm.GenerationContext;
 import com.apexrd.ctsg.domain.CoveringArrayProblem;
+import com.apexrd.ctsg.domain.DiversitySummary;
 import com.apexrd.ctsg.domain.GenerationResult;
+import com.apexrd.ctsg.model.api.DiversityAnalysisResponse;
 import com.apexrd.ctsg.model.api.GenerateTestSuiteRequest;
 import com.apexrd.ctsg.model.api.GenerateTestSuiteResponse;
 import com.apexrd.ctsg.model.api.GenerationMetadataResponse;
@@ -37,11 +40,15 @@ public class GenerationService {
         int candidatePoolSize = requestValidationService.resolveCandidatePoolSize(request);
         int maxSearchIterations = requestValidationService.resolveMaxSearchIterations(request);
 
+        boolean collectDiversity = Boolean.TRUE.equals(request.includeDiversityAnalysis());
+        DiversityProbe diversityProbe = collectDiversity ? new DiversityProbe() : null;
+
         GenerationContext context = new GenerationContext(
                 problem,
                 request.outputMode(),
                 candidatePoolSize,
-                maxSearchIterations
+                maxSearchIterations,
+                diversityProbe
         );
 
         GenerationResult bestResult = null;
@@ -70,6 +77,7 @@ public class GenerationService {
 
         double averageSuiteSize = (double) totalSuiteSize / numberOfRuns;
         double averageConvergenceIteration = totalConvergenceIteration / numberOfRuns;
+        DiversityAnalysisResponse diversity = toDiversityResponse(diversityProbe);
 
         return new GenerateTestSuiteResponse(
                 bestResult.algorithmId(),
@@ -88,8 +96,27 @@ public class GenerationService {
                         bestResult.maxSearchIterations(),
                         bestResult.convergenceHistory(),
                         bestResult.convergenceIteration(),
-                        averageConvergenceIteration
+                        averageConvergenceIteration,
+                        diversity
                 )
+        );
+    }
+
+    private DiversityAnalysisResponse toDiversityResponse(DiversityProbe probe) {
+        if (probe == null) {
+            return null;
+        }
+        DiversitySummary summary = probe.summarize();
+        if (summary == null || summary.runCount() == 0) {
+            return null;
+        }
+        return new DiversityAnalysisResponse(
+                summary.averageExploration(),
+                summary.averageExploitation(),
+                summary.perRunExploration(),
+                summary.averageExplorationPercent(),
+                summary.averageExploitationPercent(),
+                summary.runCount()
         );
     }
 
