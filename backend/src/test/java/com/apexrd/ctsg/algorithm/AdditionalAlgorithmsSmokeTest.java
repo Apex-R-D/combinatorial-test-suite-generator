@@ -59,6 +59,13 @@ class AdditionalAlgorithmsSmokeTest {
                         new GreedyAcceptanceStrategy(),
                         new RandomPopulationSeeder()
                 ),
+                new AquilaOptimizerAlgorithm(
+                        new AlgorithmMetadata("ao", "Aquila Optimizer (AO)",
+                                "Swarm-intelligence metaheuristic inspired by Aquila eagle hunting strategies.", true, true),
+                        new IdentityMovementPerturbation(),
+                        new GreedyAcceptanceStrategy(),
+                        new RandomPopulationSeeder()
+                ),
                 new QwoaAlgorithm(),
                 new QwoaEmcAlgorithm()
         );

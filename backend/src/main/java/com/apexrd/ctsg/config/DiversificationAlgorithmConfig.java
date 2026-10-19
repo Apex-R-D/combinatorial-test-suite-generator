@@ -1,6 +1,7 @@
 package com.apexrd.ctsg.config;
 
 import com.apexrd.ctsg.algorithm.AlgorithmMetadata;
+import com.apexrd.ctsg.algorithm.AquilaOptimizerAlgorithm;
 import com.apexrd.ctsg.algorithm.CuckooSearchAlgorithm;
 import com.apexrd.ctsg.algorithm.FlowerPollinationAlgorithm;
 import com.apexrd.ctsg.algorithm.JayaAlgorithm;
@@ -380,6 +381,21 @@ public class DiversificationAlgorithmConfig {
                 new IdentityMovementPerturbation(),
                 new GreedyAcceptanceStrategy(),
                 new OppositionBasedPopulationSeeder()
+        );
+    }
+
+    // --- Aquila Optimizer (AO) ---
+
+    @Bean
+    public AquilaOptimizerAlgorithm aquilaOptimizerBaseline() {
+        return new AquilaOptimizerAlgorithm(
+                new AlgorithmMetadata("ao", "Aquila Optimizer (AO)",
+                        "Swarm-intelligence metaheuristic inspired by Aquila eagle hunting strategies; "
+                                + "four phase-specific operators (expanded/narrowed exploration and exploitation) "
+                                + "with Levy-flight and spiral movement.", true, true),
+                new IdentityMovementPerturbation(),
+                new GreedyAcceptanceStrategy(),
+                new RandomPopulationSeeder()
         );
     }
 

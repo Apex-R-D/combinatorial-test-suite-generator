@@ -12,7 +12,8 @@ const ALGORITHM_FAMILIES: Array<{ label: string; prefix: string }> = [
   { label: "Cuckoo Search", prefix: "cuckoo" },
   { label: "Flower Pollination", prefix: "flower-pollination" },
   { label: "Jaya", prefix: "jaya" },
-  { label: "Sine Cosine", prefix: "sine-cosine" }
+  { label: "Sine Cosine", prefix: "sine-cosine" },
+  { label: "Aquila Optimizer (AO)", prefix: "ao" }
 ];
 
 function isFamilyVariant(id: string, prefix: string): boolean {
