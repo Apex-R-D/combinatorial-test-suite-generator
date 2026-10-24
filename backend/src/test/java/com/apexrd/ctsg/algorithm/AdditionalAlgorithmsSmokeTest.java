@@ -66,6 +66,12 @@ class AdditionalAlgorithmsSmokeTest {
                         new GreedyAcceptanceStrategy(),
                         new RandomPopulationSeeder()
                 ),
+                new ParticleSwarmOptimizationAlgorithm(
+                        new AlgorithmMetadata("pso", "Particle Swarm Optimization (PSO)",
+                                "Inertia-weighted PSO with velocity clamping and personal/global best memory.", true, true),
+                        new IdentityMovementPerturbation(),
+                        new RandomPopulationSeeder()
+                ),
                 new QwoaAlgorithm(),
                 new QwoaEmcAlgorithm()
         );
