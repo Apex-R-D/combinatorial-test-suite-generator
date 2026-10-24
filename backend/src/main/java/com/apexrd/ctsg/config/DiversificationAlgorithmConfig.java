@@ -6,6 +6,7 @@ import com.apexrd.ctsg.algorithm.CuckooSearchAlgorithm;
 import com.apexrd.ctsg.algorithm.FlowerPollinationAlgorithm;
 import com.apexrd.ctsg.algorithm.JayaAlgorithm;
 import com.apexrd.ctsg.algorithm.LateAcceptanceHillClimbingAlgorithm;
+import com.apexrd.ctsg.algorithm.ParticleSwarmOptimizationAlgorithm;
 import com.apexrd.ctsg.algorithm.SineCosineAlgorithm;
 import com.apexrd.ctsg.algorithm.WhaleOptimizationAlgorithm;
 import com.apexrd.ctsg.algorithm.diversification.CauchyMutationPerturbation;
@@ -395,6 +396,19 @@ public class DiversificationAlgorithmConfig {
                                 + "with Levy-flight and spiral movement.", true, true),
                 new IdentityMovementPerturbation(),
                 new GreedyAcceptanceStrategy(),
+                new RandomPopulationSeeder()
+        );
+    }
+
+    // --- Particle Swarm Optimization (PSO) ---
+
+    @Bean
+    public ParticleSwarmOptimizationAlgorithm particleSwarmOptimizationBaseline() {
+        return new ParticleSwarmOptimizationAlgorithm(
+                new AlgorithmMetadata("pso", "Particle Swarm Optimization (PSO)",
+                        "Inertia-weighted PSO (w 0.9 -> 0.4, c1 = c2 = 2) with velocity clamping, "
+                                + "personal/global best memory, and random boundary handling.", true, true),
+                new IdentityMovementPerturbation(),
                 new RandomPopulationSeeder()
         );
     }

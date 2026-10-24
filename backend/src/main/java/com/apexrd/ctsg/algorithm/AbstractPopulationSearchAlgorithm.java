@@ -75,7 +75,7 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
                         runSearchIterations(problem, parameterCombinations, uncovered, population, context.maxSearchIterations());
                 stepConvergenceIterations.add(stepConvergenceIteration);
 
-                CandidateSolution best = findBestCandidate(population);
+                CandidateSolution best = selectSuiteCandidate(population);
                 generatedSuite.add(best.values());
                 removeCoveredInteractions(best.values(), parameterCombinations, uncovered);
                 convergenceHistory.add(uncovered.size());
@@ -176,6 +176,15 @@ abstract class AbstractPopulationSearchAlgorithm implements CombinatorialAlgorit
                 population.set(i, new CandidateSolution(candidate.values(), updatedWeight));
             }
         }
+    }
+
+    /**
+     * Picks the candidate appended to the suite after each inner search.
+     * Defaults to the best current population member; algorithms that keep
+     * a separate memory of best positions (e.g. PSO personal bests) override it.
+     */
+    protected CandidateSolution selectSuiteCandidate(List<CandidateSolution> population) {
+        return findBestCandidate(population);
     }
 
     protected CandidateSolution findBestCandidate(List<CandidateSolution> population) {
